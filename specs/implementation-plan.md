@@ -67,7 +67,9 @@ Confirmed statuses: Draft, Finalized, Sent, Paid, Cancelled. Follow the [invoice
 
 ## Solidtime integration
 
-The user has a self-hosted Solidtime instance. Configure the API base URL, access token, organization ID and default Solidtime client ID through server-side environment variables. The repository has a `SOLIDTIME_API_TOKEN` placeholder in `.env.example`.
+The user has a self-hosted Solidtime instance. Configure the API base URL (including `/api`), access token, organization ID and default Solidtime client ID through private Nuxt runtime configuration. Use the `NUXT_SOLIDTIME_BASE_URL`, `NUXT_SOLIDTIME_API_TOKEN`, `NUXT_SOLIDTIME_ORGANIZATION_ID` and `NUXT_SOLIDTIME_CLIENT_ID` server-side environment variables documented in `.env.example`.
+
+First implementation increment: private runtime configuration and a read-only project request. Live verification succeeded for `GET /v1/users/me` and `GET /v1/organizations/{organization}/projects`. The deployed instance uses the plural `organizations` path. The earlier singular path returned HTTP 404. The project endpoint returns `data`, `links` and `meta`, with 9 projects on the first page, 7 matching the configured client ID. The response remains unknown until response validation is implemented. Time entries and report export remain to be verified.
 
 Verify access to the REST API, project and task data, time entries, and Detailed Report PDF export. Use the Reporting > Detailed report, matching `examples/direct-october.pdf`. Use the same client, billable-time and date filters for the invoice and the report. Check whether the Solidtime report includes only the portions of entries within the selected month. Validate API responses and handle pagination and partial failures.
 

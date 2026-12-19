@@ -24,6 +24,15 @@ export default defineNuxtConfig({
     }
   },
 
+  runtimeConfig: {
+    solidtime: {
+      baseUrl: '',
+      apiToken: '',
+      organizationId: '',
+      clientId: ''
+    }
+  },
+
   routeRules: {
     '/': { prerender: true }
   },
