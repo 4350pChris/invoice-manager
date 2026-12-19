@@ -1,0 +1,111 @@
+# Invoice business rules
+
+## Monthly process
+
+The user starts invoice creation manually. Automatic monthly draft creation is an early follow-up after the first release.
+
+1. Select the client and billing month. The defaults are Beispiel and the previous calendar month.
+2. Get work durations and tasks from Solidtime for the selected client and period.
+3. Group work by Solidtime project. Generate an activity description from its tasks. Let the user edit the description.
+4. Calculate the invoice amounts. Let the user review and edit the draft.
+5. Finalize the invoice and generate its PDF.
+6. Export the Solidtime Reporting > Detailed report as a PDF with the same client, billable-time and period filters.
+7. Merge the invoice PDF first and the report PDF second.
+8. Preview the combined PDF, then send it by email and record the result.
+
+## Confirmed rules
+
+- The invoice number uses the format `sequence/year`, for example `10/2026`. Increase the sequence for each invoice. Start at 1 each calendar year, based on the invoice issue date. An invoice for December 2026 issued on 3 January 2027 uses `1/2027` if it is the first invoice issued in 2027.
+- Importing a previous invoice increases its issue-year counter if necessary. Use the next available sequence for a new invoice. Allow the user to configure the next sequence manually to account for invoices that are not yet imported. A manual setting or import must never decrease the counter or permit a duplicate invoice number. For example, importing `10/2026` and `11/2026` makes the next number `12/2026` if no higher number has been reserved.
+- Use the current date as the invoice issue date. The billing period can be a different month or year.
+- Use Solidtime projects as invoice row groups. The example contains Backend, Frontend, Code Supervision and Dev Ops.
+- Import only billable time for the configured Beispiel client. Use `Europe/Berlin` for calendar month boundaries and the current date. Include only the portion of a time entry within the selected month. For example, an entry from 31 October at 23:30 to 1 November at 00:30 contributes 30 minutes to each month. Group durations by project.
+- Preserve the exact duration in seconds. Sum the exact durations for each project, then round the project total to the nearest minute. Use the rounded project duration to calculate the invoice row amount and display its hours and minutes.
+- Generate the initial activity description for each project from its Solidtime task names. For an entry without a task, use its description if available. Combine duplicate names or descriptions, sum their durations, sort by total duration in descending order and join the values with commas. The user must be able to edit the result before finalization.
+- Beispiel is the only client for which the application generates invoices. Configure one hourly rate per client, used for all its project rows. The example rate is 40,00 EUR per hour. Configure its VAT rate separately, because it can change over time. Do not define business-wide default rates or per-project rate overrides.
+- Junico clients remain managed in Junico. Import their financial data, including invoices with no VAT. The sample invoice for Muster-Tech GmbH states an exemption for teaching services under § 4 Nr. 21 UStG. Preserve the VAT amount and the original tax treatment stated on each document. The associated Junico Community Fee can have VAT even when the income invoice is exempt.
+- Preserve the German invoice layout from [10_Oktober.pages](../examples/10_Oktober.pages). HTML-to-PDF generation is approved if the layout is preserved.
+- The application interface uses English. Invoice documents and generated emails use German. Multilingual support is outside the first release.
+- Keep previous invoices available for future reports and tax functions.
+- Support assisted import of previous invoice PDFs with automatic field extraction, manual corrections and user approval. Require the existing invoice number, issue date, billing month, net amount, VAT amount and PDF. Calculate the gross amount, use Beispiel as the default client for direct invoices, and accept the payment date when known. Project details and work hours are optional. Preserve the original invoice number and reject duplicates. Allow approval of all valid documents in one action.
+
+## Document layout
+
+Reference: `examples/10_Oktober.pages`, including its embedded full-page preview.
+
+The matching exported document is `examples/direct-october.pdf`. Its first page is the invoice; it also contains a nearly empty second page and a five-page Solidtime Detailed Report. The invoice template should avoid an unintended additional blank page. Use the Detailed Report for future invoice attachments, as in this example.
+
+- A4 portrait, German text, black sans-serif body text, thin horizontal rules and page number at the bottom.
+- Two-column header. Sender name and recipient company/address on the left. Sender address, telephone, email, tax number and invoice number on the right.
+- Right-aligned issue location and date, such as `Stuttgart, den 03.11.2026`.
+- Bold title in the format `Rechnung für Oktober 2026`.
+- German salutation and introduction.
+- Six table columns: Projekt, Stunden, Minuten, Tätigkeit, Stundensatz, Vergütung.
+- Totals: Nettobetrag, Zzgl. Umsatzsteuer (19%), Bruttobetrag, with horizontal rules around the gross amount.
+- Payment instructions, payment period, bank name, IBAN, BIC and closing text. Preserve the wording and position from the example.
+- Format dates and monetary amounts as in the German example. Support additional project rows and longer descriptions.
+
+## Calculation reference
+
+The October example contains these values.
+
+| Project | Hours | Minutes | Activity | Rate (EUR) | Displayed amount (EUR) |
+|---|---:|---:|---|---:|---:|
+| Backend | 20 | 16 | Analyse | 40,00 | 810,67 |
+| Frontend | 2 | 50 | Analyse | 40,00 | 113,33 |
+| Code Supervision | 35 | 15 | Besprechungen | 40,00 | 1410,00 |
+| Dev Ops | 10 | 20 | Wartung | 40,00 | 413,33 |
+
+The document shows 2747,33 EUR net, 521,99 EUR VAT at 19%, and 3269,32 EUR gross. The displayed row amounts sum to 2506,95 EUR. Preserve the financial values of imported historical invoices as shown in the original document, including this rounding difference.
+
+For new invoices, apply the confirmed financial calculation rules:
+
+1. Calculate each row amount from its rounded project duration and hourly rate. Round the amount to two decimal places.
+2. Sum the rounded row amounts to calculate the net total.
+3. Calculate VAT from the net total and round it to two decimal places.
+4. Add the net and VAT amounts to calculate the gross total.
+
+Use the October document as a calculation test. Under the new rules, its expected amounts are 2506,95 EUR net, 521,99 EUR VAT and 2983,27 EUR gross.
+
+The example shows a 30-day payment period. The current rate, VAT rate, currency and payment period are initial settings based on the example.
+
+## Required data
+
+Business settings: name, address, telephone, email, tax number, bank name, IBAN, BIC, issue location and payment period.
+
+Client settings for Beispiel: company name, address, country, invoice recipient email, hourly rate and VAT rate. Set the Solidtime client ID through server-side environment configuration. For Junico clients, store invoice party details from imported documents.
+
+Invoice data: number, issue date, billing period, copies of business and client details, project rows, source task data, editable activity descriptions, durations, rates, amounts, currency, VAT and tax treatment, payment due date, status, documents and email history. Imported Junico fees also retain the related income invoice number, fee base, fee percentage and expected payout when stated.
+
+## Invoice lifecycle
+
+| Status | Allowed actions |
+|---|---|
+| Draft | Edit, regenerate, delete |
+| Finalized | Preview, download, send |
+| Sent | Download, resend, mark as paid |
+| Paid | View, download |
+| Cancelled | View, download |
+
+- Assign the permanent invoice number and current issue date when the user finalizes the draft. Use an atomic yearly counter and a unique index to prevent duplicate numbers.
+- Preserve the finalized invoice data and PDF when settings or Solidtime data change later.
+- For corrections or cancellations of issued invoices, preserve the original document and create a linked correction or cancellation record.
+- Require a user preview and explicit send action. Prevent duplicate sends from retries and record failures or uncertain delivery results. Allow an intentional resend of a sent invoice.
+- Record the actual payment date manually when the user marks an invoice as paid. For direct invoices, use the invoice gross amount as the received amount. For Junico invoices, retain the full invoice as income and the linked Community Fee as an expense. Calculate the bank payout from their gross amounts. Retain the fee VAT and confirmed deductible input VAT separately. Ask the user to confirm input VAT deductibility during assisted expense import, with guidance based on the related income tax treatment. See [PDF import](pdf-import.md). Partial payments and manual payment amount overrides are outside the first release.
+
+## Email delivery
+
+- Use the confirmed one-line German body `Anbei die Rechnung für {month} {year}` with the German billing month name and billing year. For example, `Anbei die Rechnung für Oktober 2026`.
+- Delivery uses Nodemailer with SMTP settings supplied through server-side environment variables. All external integration configuration uses environment variables.
+- Use the recipient from client settings, subject `Rechnung für {month} {year}`, and attachment filename `Rechnung_{sequence}-{year}.pdf`. Attach the combined invoice and Solidtime report PDF. Allow review and editing before sending.
+
+## Junico and PDF import extension
+
+The user also bills clients through Junico and downloads invoices from its website. Invoice creation and delivery for these clients remain in Junico. The first release must support imports of both Junico client invoices (income) and Community Fee invoices (expenses), with multiple PDF uploads in one operation. See [PDF import](pdf-import.md) for the confirmed import process and example documents.
+
+## Dashboard rules
+
+- Show revenue, expenses, cash received, outstanding invoices and recorded billable hours in the primary financial view.
+- Show monthly revenue and expenses and revenue by client, with year, month and client filters.
+- Group output VAT and confirmed deductible input VAT in a separate tax section. Keep detailed tax calculations for the future tax module.
+- Use recorded invoice and expense amounts for financial totals. Use actual payment dates for cash received. Include Junico income and fees separately, with the bank payout calculated from them. Historical invoices without work-hour data contribute to financial totals; indicate incomplete work-hour data when applicable.
