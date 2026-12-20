@@ -32,8 +32,7 @@ export default defineNuxtConfig({
     solidtime: {
       baseUrl: '',
       apiToken: '',
-      organizationId: '',
-      clientId: ''
+      organizationId: ''
     }
   },
 

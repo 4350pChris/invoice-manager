@@ -53,13 +53,7 @@ export async function getSolidtimeTasks(page = 1): Promise<SolidtimeTask[]> {
   return response.data
 }
 
-async function getSolidtimeTimeEntriesPage(start: string, end: string, limit: number, offset: number) {
-  const { clientId } = useRuntimeConfig().solidtime
-
-  if (!clientId) {
-    throw new Error('Solidtime client ID is missing')
-  }
-
+async function getSolidtimeTimeEntriesPage(clientId: string, start: string, end: string, limit: number, offset: number) {
   const solidtime = createSolidtimeClient()
 
   return solidtime('/time-entries', {
@@ -76,13 +70,7 @@ async function getSolidtimeTimeEntriesPage(start: string, end: string, limit: nu
   })
 }
 
-export async function getSolidtimeDetailedReport(year: number, month: number) {
-  const { clientId } = useRuntimeConfig().solidtime
-
-  if (!clientId) {
-    throw new Error('Solidtime client ID is missing')
-  }
-
+export async function getSolidtimeDetailedReport(clientId: string, year: number, month: number) {
   const { startFilter: start, endFilter: end } = getMonthFilters(year, month)
   const solidtime = createSolidtimeClient()
   const { download_url: downloadUrl } = await solidtime('/time-entries/export', {
@@ -133,18 +121,18 @@ function getMonthFilters(year: number, month: number) {
   }
 }
 
-export async function getSolidtimeTimeEntries(year: number, month: number, limit = 100): Promise<SolidtimeTimeEntry[]> {
+export async function getSolidtimeTimeEntries(clientId: string, year: number, month: number, limit = 100): Promise<SolidtimeTimeEntry[]> {
   if (!Number.isInteger(limit) || limit < 1 || limit > 500) {
     throw new Error('Invalid Solidtime page size')
   }
 
   const { startFilter, endFilter } = getMonthFilters(year, month)
 
-  const firstPage = await getSolidtimeTimeEntriesPage(startFilter, endFilter, limit, 0)
+  const firstPage = await getSolidtimeTimeEntriesPage(clientId, startFilter, endFilter, limit, 0)
   const total = firstPage.meta.total
   const remainingPageCount = Math.max(0, Math.ceil(total / limit) - 1)
   const remainingPages = await Promise.all(Array.from({ length: remainingPageCount }, (_, index) =>
-    getSolidtimeTimeEntriesPage(startFilter, endFilter, limit, (index + 1) * limit)
+    getSolidtimeTimeEntriesPage(clientId, startFilter, endFilter, limit, (index + 1) * limit)
   ))
   const pages = [firstPage, ...remainingPages]
   const timeEntries = pages.flatMap(page => page.data)
