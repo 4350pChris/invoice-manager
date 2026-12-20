@@ -3,6 +3,7 @@ export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
     '@nuxt/ui',
+    '@norbiros/nuxt-auto-form',
     '@nuxt/hints',
     '@nuxt/test-utils/module',
     '@vueuse/nuxt/module'
