@@ -10,6 +10,7 @@ const { client } = defineProps<{
 
 const emit = defineEmits<{
   save: [settings: ClientSettings]
+  create: [settings: ClientSettings]
 }>()
 
 const clientFormSchema = clientSettingsSchema.extend({
@@ -25,11 +26,11 @@ const clientFormSchema = clientSettingsSchema.extend({
 <template>
   <AutoForm
     :config="{
-      submit: { props: { label: 'Save client' } }
+      submit: { props: { label: client ? 'Save client' : 'Create client' } }
     }"
     :schema="clientFormSchema"
     :initial-state="client"
-    @submit="emit('save', $event)"
+    @submit="client ? emit('save', $event) : emit('create', $event)"
   >
     <template #address="{ state }">
       <SettingsAddressInput

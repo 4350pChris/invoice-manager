@@ -18,6 +18,7 @@ describe('database models', () => {
     const collection = {
       find: vi.fn(() => ({ toArray: vi.fn().mockResolvedValue([storedDocument]) })),
       findOne: vi.fn().mockResolvedValue(storedDocument),
+      insertOne: vi.fn().mockResolvedValue({}),
       replaceOne: vi.fn().mockResolvedValue({})
     }
     getDatabase.mockResolvedValue({
@@ -37,5 +38,11 @@ describe('database models', () => {
       _id: 'client-2',
       name: 'Acme'
     })
+
+    const created = await model.create({ name: 'New client' })
+
+    expect(created).toMatchObject({ name: 'New client' })
+    expect(created._id).toBeTypeOf('string')
+    expect(collection.insertOne).toHaveBeenCalledWith(created)
   })
 })

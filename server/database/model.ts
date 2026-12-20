@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type { z } from 'zod'
 import { getDatabase } from './client'
 
@@ -24,6 +25,19 @@ export function defineModel<Schema extends z.ZodObject, DocumentSchema extends z
       const document = await documents.findOne({ _id: id })
 
       return document ? documentSchema.parse(document) : null
+    },
+
+    async create(value: z.input<Schema>) {
+      const document = {
+        ...schema.parse(value),
+        _id: randomUUID()
+      }
+      const parsedDocument = documentSchema.parse(document)
+      const documents = await getCollection()
+
+      await documents.insertOne(document)
+
+      return parsedDocument
     },
 
     async saveById(id: string, value: z.input<Schema>) {

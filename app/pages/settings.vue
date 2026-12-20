@@ -1,3 +1,4 @@
+import { UEmpty } from '../../.nuxt/components';
 <script setup lang="ts">
 import {
   businessSettingsSchema,
@@ -11,6 +12,7 @@ const [business, clients] = await Promise.all([
 ])
 
 const toast = useToast()
+const isCreatingClient = ref(false)
 
 async function saveSettings(
   cb: () => Promise<void>
@@ -39,6 +41,21 @@ async function saveClientSettings(id: string, settings: ClientSettings) {
       body: settings
     })
   )
+}
+
+async function createClient(settings: ClientSettings) {
+  try {
+    const client = await $fetch('/api/settings/clients', {
+      method: 'POST',
+      body: settings
+    })
+
+    clients.data.value = [...(clients.data.value ?? []), client]
+    isCreatingClient.value = false
+    toast.add({ title: 'Client created', color: 'success' })
+  } catch {
+    toast.add({ title: 'Could not create client', color: 'error' })
+  }
 }
 </script>
 
@@ -78,10 +95,26 @@ async function saveClientSettings(id: string, settings: ClientSettings) {
 
       <UCard>
         <template #header>
-          <h2 class="text-xl font-semibold">
-            Clients
-          </h2>
+          <div class="flex items-center justify-between gap-4">
+            <h2 class="text-xl font-semibold">
+              Clients
+            </h2>
+            <UButton
+              :label="isCreatingClient ? 'Cancel' : 'Add client'"
+              :variant="isCreatingClient ? 'ghost' : 'solid'"
+              @click="isCreatingClient = !isCreatingClient"
+            />
+          </div>
         </template>
+        <SettingsClientForm
+          v-if="isCreatingClient"
+          @create="createClient"
+        />
+        <UEmpty
+          v-if="!isCreatingClient && clients.data.value?.length === 0"
+          title="No clients found"
+          description="Add a client to manage their settings"
+        />
         <SettingsClientForm
           v-for="client in clients.data.value ?? []"
           :key="client._id"
