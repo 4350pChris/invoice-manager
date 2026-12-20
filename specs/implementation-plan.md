@@ -27,7 +27,7 @@ Use one Nuxt application with a Nitro backend. Keep business logic in backend mo
 | Database access | Official `mongodb` driver |
 | Validation | Zod |
 | External HTTP client | `up-fetch` with Zod response schemas |
-| Date and period calculations | `date-fns` |
+| Date and period calculations | `date-fns` and `@date-fns/tz` |
 | Financial calculations | `decimal.js` |
 | Invoice template | Vue and HTML/CSS with A4 print styles |
 | PDF generation | Playwright |
@@ -70,11 +70,7 @@ Confirmed statuses: Draft, Finalized, Sent, Paid, Cancelled. Follow the [invoice
 
 The user has a self-hosted Solidtime instance. Configure the API base URL (including `/api`), access token, organization ID and default Solidtime client ID through private Nuxt runtime configuration. Use the `NUXT_SOLIDTIME_BASE_URL`, `NUXT_SOLIDTIME_API_TOKEN`, `NUXT_SOLIDTIME_ORGANIZATION_ID` and `NUXT_SOLIDTIME_CLIENT_ID` server-side environment variables documented in `.env.example`.
 
-First implementation increment: private runtime configuration and a read-only project request. Live verification succeeded for `GET /v1/users/me` and `GET /v1/organizations/{organization}/projects`. The deployed instance uses the plural `organizations` path. The earlier singular path returned HTTP 404. The project endpoint returns `data`, `links` and `meta`, with 9 projects on the first page, 7 matching the configured client ID.
-
-Second implementation increment: use `up-fetch` with the Zod response schema to validate project identity, name, nullable client ID, archive and billable flags and page numbers at the API boundary. Retain the validated fields required for project selection and pagination. The refactored client successfully validated all 9 live projects, including 7 matching the configured client, on page 1 of 1.
-
-Third implementation increment: fetch and validate one page of completed billable time entries for the configured client and UTC start and end filters. The time-entry endpoint uses `limit` and `offset` with `meta.total`, unlike project pagination. The October 2026 reference period returned 76 entries. Solidtime's date filters apply to entry start times, so retrieving entries that cross the start of the billing period and clipping their durations require separate handling. Full pagination, period handling, task lookups and report export remain pending.
+Progress: API authentication, project lookup and monthly billable time-entry import are verified against the live instance. Task lookup and Detailed Report export remain pending.
 
 Verify access to the REST API, project and task data, time entries, and Detailed Report PDF export. Use the Reporting > Detailed report, matching `examples/direct-october.pdf`. Use the same client, billable-time and date filters for the invoice and the report. Check whether the Solidtime report includes only the portions of entries within the selected month. Validate API responses and handle pagination and partial failures.
 
