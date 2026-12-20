@@ -10,6 +10,7 @@ const [business, clients] = await Promise.all([
   useFetch('/api/settings/business'),
   useFetch('/api/settings/clients')
 ])
+const solidtimeClients = useLazyFetch('/api/solidtime/clients')
 
 const toast = useToast()
 const isCreatingClient = ref(false)
@@ -70,7 +71,7 @@ async function createClient(settings: Client) {
       Settings
     </h1>
 
-    <UAlert
+    <LazyUAlert
       v-if="business.error.value || clients.error.value"
       color="error"
       title="Could not load settings"
@@ -99,7 +100,7 @@ async function createClient(settings: Client) {
         />
       </UCard>
 
-      <UCard>
+      <UCard :ui="{ body: 'space-y-4 divide-y divide-default' }">
         <template #header>
           <div class="flex items-center justify-between gap-4">
             <h2 class="text-xl font-semibold">
@@ -112,19 +113,24 @@ async function createClient(settings: Client) {
             />
           </div>
         </template>
-        <SettingsClientForm
-          v-if="isCreatingClient"
-          @create="createClient"
-        />
-        <UEmpty
+        <LazyUEmpty
           v-if="!isCreatingClient && clients.data.value?.length === 0"
           title="No clients found"
           description="Add a client to manage their settings"
         />
         <SettingsClientForm
+          v-if="isCreatingClient"
+          class="pb-4"
+          :solidtime-clients="solidtimeClients.data.value ?? []"
+          :solidtime-clients-status="solidtimeClients.status.value"
+          @create="createClient"
+        />
+        <SettingsClientForm
           v-for="client in clients.data.value ?? []"
           :key="client._id"
           :client="client"
+          :solidtime-clients="solidtimeClients.data.value ?? []"
+          :solidtime-clients-status="solidtimeClients.status.value"
           @save="saveClient(client._id, $event)"
         />
       </UCard>

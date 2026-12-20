@@ -5,10 +5,12 @@ import {
   solidtimeBilledClientSchema
 } from '#shared/schemas/settings'
 import type { FormSubmitEvent } from '@nuxt/ui'
-import type { z } from 'zod'
+import type { SolidtimeClient } from '~~/server/integrations/solidtime/schemas'
 
 const { client } = defineProps<{
   client?: Client
+  solidtimeClients: SolidtimeClient[]
+  solidtimeClientsStatus: 'idle' | 'pending' | 'success' | 'error'
 }>()
 
 const emit = defineEmits<{
@@ -16,7 +18,7 @@ const emit = defineEmits<{
   create: [settings: Client]
 }>()
 
-const state = ref<Partial<Omit<z.input<typeof solidtimeBilledClientSchema>, 'billingSource'>> & { billingSource: Client['billingSource'] }>({
+const state = ref<Partial<Client>>({
   ...client,
   billingSource: client?.billingSource ?? 'pdf'
 })
@@ -46,6 +48,16 @@ function submit(event: FormSubmitEvent<Client>) {
     @submit="submit"
   >
     <UFormField
+      name="name"
+      label="Name"
+    >
+      <UInput
+        v-model="state.name"
+        class="w-full"
+      />
+    </UFormField>
+
+    <UFormField
       name="billingSource"
       label="Billing source"
     >
@@ -59,16 +71,6 @@ function submit(event: FormSubmitEvent<Client>) {
       />
     </UFormField>
 
-    <UFormField
-      name="name"
-      label="Name"
-    >
-      <UInput
-        v-model="state.name"
-        class="w-full"
-      />
-    </UFormField>
-
     <UFormField name="address">
       <SettingsAddressInput v-model="state.address" />
     </UFormField>
@@ -76,10 +78,17 @@ function submit(event: FormSubmitEvent<Client>) {
     <template v-if="state.billingSource === 'solidtime'">
       <UFormField
         name="solidtimeClientId"
-        label="Solidtime client ID"
+        label="Solidtime client"
+        :error="solidtimeClientsStatus === 'error' ? 'Could not load Solidtime clients' : undefined"
       >
-        <UInput
+        <USelect
           v-model="state.solidtimeClientId"
+          :items="solidtimeClients"
+          value-key="id"
+          label-key="name"
+          placeholder="Select a Solidtime client"
+          :loading="solidtimeClientsStatus === 'pending'"
+          :disabled="solidtimeClientsStatus !== 'success'"
           class="w-full"
         />
       </UFormField>

@@ -1,5 +1,5 @@
 import { up } from 'up-fetch'
-import { solidtimeClientsResponseSchema, solidtimeProjectsResponseSchema, solidtimeReportResponseSchema, solidtimeTasksResponseSchema, solidtimeTimeEntriesResponseSchema } from './schemas'
+import { type SolidtimeClient, solidtimeClientsResponseSchema, type SolidtimeProject, solidtimeProjectsResponseSchema, solidtimeReportResponseSchema, type SolidtimeTask, solidtimeTasksResponseSchema, type SolidtimeTimeEntry, solidtimeTimeEntriesResponseSchema } from './schemas'
 
 function createSolidtimeClient() {
   const { baseUrl, apiToken, organizationId } = useRuntimeConfig().solidtime
@@ -18,7 +18,7 @@ function createSolidtimeClient() {
   }))
 }
 
-export async function getSolidtimeClients() {
+export async function getSolidtimeClients(): Promise<SolidtimeClient[]> {
   const solidtime = createSolidtimeClient()
   const getPage = (page: number) => solidtime('/clients', {
     params: { page },
@@ -31,24 +31,28 @@ export async function getSolidtimeClients() {
   return [firstPage, ...remainingPages].flatMap(page => page.data)
 }
 
-export async function getSolidtimeProjects() {
+export async function getSolidtimeProjects(): Promise<SolidtimeProject[]> {
   const solidtime = createSolidtimeClient()
 
-  return solidtime('/projects', {
+  const response = await solidtime('/projects', {
     schema: solidtimeProjectsResponseSchema
   })
+
+  return response.data
 }
 
-export async function getSolidtimeTasks(page = 1) {
+export async function getSolidtimeTasks(page = 1): Promise<SolidtimeTask[]> {
   const solidtime = createSolidtimeClient()
 
-  return solidtime('/tasks', {
+  const response = await solidtime('/tasks', {
     params: { page },
     schema: solidtimeTasksResponseSchema
   })
+
+  return response.data
 }
 
-export async function getSolidtimeTimeEntries(start: string, end: string, limit: number, offset: number) {
+export async function getSolidtimeTimeEntries(start: string, end: string, limit: number, offset: number): Promise<SolidtimeTimeEntry[]> {
   const { clientId } = useRuntimeConfig().solidtime
 
   if (!clientId) {
@@ -57,7 +61,7 @@ export async function getSolidtimeTimeEntries(start: string, end: string, limit:
 
   const solidtime = createSolidtimeClient()
 
-  return solidtime('/time-entries', {
+  const response = await solidtime('/time-entries', {
     params: {
       'client_ids[]': clientId,
       'billable': true,
@@ -69,6 +73,8 @@ export async function getSolidtimeTimeEntries(start: string, end: string, limit:
     },
     schema: solidtimeTimeEntriesResponseSchema
   })
+
+  return response.data
 }
 
 export async function getSolidtimeDetailedReport(start: string, end: string) {
