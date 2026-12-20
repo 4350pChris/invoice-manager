@@ -1,23 +1,50 @@
 import { up } from 'up-fetch'
-import { solidtimeProjectsResponseSchema } from './schemas'
+import { solidtimeProjectsResponseSchema, solidtimeTimeEntriesResponseSchema } from './schemas'
 
-export async function getSolidtimeProjects() {
+function createSolidtimeClient() {
   const { baseUrl, apiToken, organizationId } = useRuntimeConfig().solidtime
 
   if (!baseUrl || !apiToken || !organizationId) {
     throw new Error('Solidtime API configuration is incomplete')
   }
 
-  const solidtime = up(fetch, () => ({
-    baseUrl,
+  return up(fetch, () => ({
+    baseUrl: `${baseUrl.replace(/\/$/, '')}/v1/organizations/${encodeURIComponent(organizationId)}`,
     headers: {
       Authorization: `Bearer ${apiToken}`,
       Accept: 'application/json'
     },
     redirect: 'error'
   }))
+}
 
-  return solidtime(`/v1/organizations/${encodeURIComponent(organizationId)}/projects`, {
+export async function getSolidtimeProjects() {
+  const solidtime = createSolidtimeClient()
+
+  return solidtime('/projects', {
     schema: solidtimeProjectsResponseSchema
+  })
+}
+
+export async function getSolidtimeTimeEntries(start: string, end: string, limit: number, offset: number) {
+  const { clientId } = useRuntimeConfig().solidtime
+
+  if (!clientId) {
+    throw new Error('Solidtime client ID is missing')
+  }
+
+  const solidtime = createSolidtimeClient()
+
+  return solidtime('/time-entries', {
+    params: {
+      'client_ids[]': clientId,
+      'billable': true,
+      'active': false,
+      start,
+      end,
+      limit,
+      offset
+    },
+    schema: solidtimeTimeEntriesResponseSchema
   })
 }
