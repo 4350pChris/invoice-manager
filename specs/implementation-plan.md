@@ -60,7 +60,7 @@ Use the invoice template for the web preview and PDF generation. Keep Solidtime 
 
 Initial collections: `invoices`, `clients`, `settings`, `counters`. Add expense documents and import review records in milestone 2. Store PDF documents in MongoDB GridFS. Store durations as integer seconds. Use decimal arithmetic for financial calculations and an exact representation for persisted amounts.
 
-Use a small `defineModel` factory to associate Zod schemas with MongoDB collections and share basic data access and validation. Keep domain-specific operations in their modules and use native MongoDB operations where specialized queries are necessary.
+Use a small `defineModel` factory to associate Zod schemas with MongoDB collections and share basic data access and validation. API handlers can call models directly for simple operations. Add domain services or repositories when specific operations require business logic or specialized database queries.
 
 Each invoice stores the settings and source data used to produce it. Beispiel has one configurable hourly rate and VAT rate for all project rows. Junico client data and tax treatment come from imported documents. Keep invoice, Solidtime report and combined PDF documents linked to the invoice. Record document generation and email delivery results so that retries can continue from a known state.
 
