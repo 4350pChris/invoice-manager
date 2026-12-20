@@ -1,5 +1,5 @@
 import { up } from 'up-fetch'
-import { solidtimeProjectsResponseSchema, solidtimeReportResponseSchema, solidtimeTasksResponseSchema, solidtimeTimeEntriesResponseSchema } from './schemas'
+import { solidtimeClientsResponseSchema, solidtimeProjectsResponseSchema, solidtimeReportResponseSchema, solidtimeTasksResponseSchema, solidtimeTimeEntriesResponseSchema } from './schemas'
 
 function createSolidtimeClient() {
   const { baseUrl, apiToken, organizationId } = useRuntimeConfig().solidtime
@@ -16,6 +16,19 @@ function createSolidtimeClient() {
     },
     redirect: 'error'
   }))
+}
+
+export async function getSolidtimeClients() {
+  const solidtime = createSolidtimeClient()
+  const getPage = (page: number) => solidtime('/clients', {
+    params: { page },
+    schema: solidtimeClientsResponseSchema
+  })
+
+  const firstPage = await getPage(1)
+  const remainingPages = await Promise.all(Array.from({ length: firstPage.meta.last_page - 1 }, (_, index) => getPage(index + 2)))
+
+  return [firstPage, ...remainingPages].flatMap(page => page.data)
 }
 
 export async function getSolidtimeProjects() {

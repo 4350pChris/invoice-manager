@@ -1,5 +1,17 @@
 import { z } from 'zod'
 
+export const solidtimeClientsResponseSchema = z.object({
+  data: z.array(z.object({
+    id: z.uuid(),
+    name: z.string(),
+    is_archived: z.boolean()
+  })),
+  meta: z.object({
+    current_page: z.int().positive(),
+    last_page: z.int().positive()
+  })
+})
+
 export const solidtimeProjectsResponseSchema = z.object({
   data: z.array(z.object({
     id: z.uuid(),
