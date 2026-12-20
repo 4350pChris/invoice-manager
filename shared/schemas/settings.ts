@@ -30,5 +30,16 @@ export const clientSettingsSchema = z.object({
   vatRateBasisPoints: z.int().min(0).max(10000)
 })
 
+export const businessSettingsDocumentSchema = businessSettingsSchema.extend({
+  _id: z.string()
+})
+
+export const clientSettingsDocumentSchema = clientSettingsSchema.extend({
+  _id: z.string()
+})
+
+export type Address = z.infer<typeof addressSchema>
 export type BusinessSettings = z.infer<typeof businessSettingsSchema>
 export type ClientSettings = z.infer<typeof clientSettingsSchema>
+export type BusinessSettingsDocument = z.infer<typeof businessSettingsDocumentSchema>
+export type ClientSettingsDocument = z.infer<typeof clientSettingsDocumentSchema>

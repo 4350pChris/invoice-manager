@@ -24,6 +24,9 @@ useSeoMeta({
 })
 
 const links = [{
+  label: 'Settings',
+  to: '/settings'
+}, {
   label: 'Docs',
   to: 'https://ui.nuxt.com/docs/getting-started',
   target: '_blank' as const
