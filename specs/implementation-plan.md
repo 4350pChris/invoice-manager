@@ -70,9 +70,9 @@ Confirmed statuses: Draft, Finalized, Sent, Paid, Cancelled. Follow the [invoice
 
 ## Solidtime integration
 
-The user has a self-hosted Solidtime instance. Configure the API base URL (including `/api`), access token and organization ID through private Nuxt runtime configuration (`NUXT_SOLIDTIME_BASE_URL`, `NUXT_SOLIDTIME_API_TOKEN`, `NUXT_SOLIDTIME_ORGANIZATION_ID`). Replace the current environment-based client ID with an explicit mapping stored in each Solidtime-billed application's client record. Retrieve Solidtime clients for the client settings selector. Pass the selected client's mapped ID to the time-entry and report requests.
+The user has a self-hosted Solidtime instance. Configure the API base URL (including `/api`), access token and organization ID through private Nuxt runtime configuration (`NUXT_SOLIDTIME_BASE_URL`, `NUXT_SOLIDTIME_API_TOKEN`, `NUXT_SOLIDTIME_ORGANIZATION_ID`). Use an explicit client ID mapping stored in each Solidtime-billed application's client record. Retrieve Solidtime clients for the client settings selector. Pass the selected client's mapped ID to the time-entry and report requests.
 
-Progress: API authentication, project and task lookup, monthly billable time-entry import and Detailed Report PDF retrieval are verified against the live instance. The October reference report matches the expected period, duration and page count. Local MongoDB is running and authenticated on port 27017.
+Progress: API authentication, project and task lookup, monthly billable time-entry import and Detailed Report PDF retrieval are verified against the live instance. The October reference report matches the expected period, duration and page count. Local MongoDB is running and authenticated on port 27017. Business and client settings are available, and monthly time-entry retrieval uses the stored Solidtime client mapping.
 
 Verify access to the REST API, project and task data, time entries, and Detailed Report PDF export. Use the Reporting > Detailed report, matching `examples/direct-october.pdf`. Use the same client, billable-time and date filters for the invoice and the report. Assign time entries to their start month and use their full recorded duration. Validate API responses and handle pagination and partial failures.
 
