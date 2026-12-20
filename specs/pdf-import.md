@@ -4,7 +4,7 @@ Status: Planning. Assisted PDF import and bulk approval are confirmed.
 
 ## Scope
 
-The user creates invoices through two processes. The application will generate direct invoices for Beispiel from Solidtime. Junico will continue to generate and deliver invoices for work billed through that platform. The user will download Junico documents and import them into the application. The first release includes both Junico client invoices and Community Fee invoices, and supports multiple PDF uploads in one operation.
+The user creates invoices through two processes. The application will generate direct invoices for clients with an explicit Solidtime billing source, initially Beispiel. Junico will continue to generate and deliver invoices for work billed through that platform. The user will download Junico documents and import them into the application. The first release includes both Junico client invoices and Community Fee invoices, and supports multiple PDF uploads in one operation. Clients with incomplete time tracking use PDF imports as their billing source.
 
 Junico documents include client invoices issued on behalf of the freelancer and separate Community Fee invoices. Junico also supports its own invoice numbering sequence. The public website search did not identify public API documentation for invoice retrieval. Use the PDF download workflow for the initial plan.
 
@@ -23,7 +23,7 @@ Use the same import service for historical direct invoices and Junico documents.
 
 ## Data model proposals
 
-- Record the document source (direct or Junico), original invoice number, issue date, billing period, invoice parties, currency, net amount, VAT and gross amount.
+- Record the document source (direct or Junico), original invoice number, issue date, billing period, invoice parties, currency, net amount, VAT and gross amount. Associate each imported income document with an application client during review. Suggest existing clients by name or allow creation of a new PDF-billed client. Preserve the original invoice parties on the document. Historical imports can also belong to Solidtime-billed clients.
 - Preserve original invoice numbers. Distinguish the direct yearly numbering sequence from Junico's numbering sequence. Update the direct counter only for imports that belong to it.
 - Preserve the original financial values of imported documents. Validate them against the document totals and show rounding differences for user review. Apply the new invoice calculation rules only when generating new invoices.
 - Support invoices with no VAT. One Junico client currently has this tax treatment. Preserve the VAT rate when stated, VAT amount, and any tax treatment or explanatory text shown on each invoice. Do not assume the reason for zero VAT. Verify this extraction against representative Junico PDFs.

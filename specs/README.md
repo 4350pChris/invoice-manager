@@ -2,7 +2,7 @@
 
 Status: Business rules and milestone order agreed. Final plan review pending. Implementation has not started.
 
-The application will automate monthly invoices for Beispiel, import historical direct and Junico income and expense documents, and provide a financial dashboard for future tax functions.
+The application is the central record of invoices and financial data across clients. It will generate invoices from Solidtime for explicitly linked clients, initially Beispiel, import historical direct and Junico income and expense documents, and provide a financial dashboard for future tax functions.
 
 - [Invoice business rules](invoice-business-rules.md)
 - [Architecture and implementation plan](implementation-plan.md)

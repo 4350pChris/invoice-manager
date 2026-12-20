@@ -62,7 +62,7 @@ Initial collections: `invoices`, `clients`, `settings`, `counters`. Add expense 
 
 Use a small `defineModel` factory to associate Zod schemas with MongoDB collections and share basic data access and validation. API handlers can call models directly for simple operations. Add domain services or repositories when specific operations require business logic or specialized database queries.
 
-Each invoice stores the settings and source data used to produce it. Beispiel has one configurable hourly rate and VAT rate for all project rows. Junico client data and tax treatment come from imported documents. Keep invoice, Solidtime report and combined PDF documents linked to the invoice. Record document generation and email delivery results so that retries can continue from a known state.
+Each invoice stores the settings and source data used to produce it and links to the application client. Clients have an independent ID and billing source. Solidtime-billed clients have an explicit Solidtime client ID mapping, one configurable hourly rate and VAT rate for all project rows. PDF-billed client data and tax treatment come from imported documents. Preserve the source of each invoice separately from the client's current billing source. Keep invoice, Solidtime report and combined PDF documents linked to the invoice. Record document generation and email delivery results so that retries can continue from a known state.
 
 Maintain a counter for each issue year. Support manual initial sequence configuration and update counters when historical invoices are imported, according to the business rules.
 
@@ -70,7 +70,7 @@ Confirmed statuses: Draft, Finalized, Sent, Paid, Cancelled. Follow the [invoice
 
 ## Solidtime integration
 
-The user has a self-hosted Solidtime instance. Configure the API base URL (including `/api`), access token, organization ID and default Solidtime client ID through private Nuxt runtime configuration. Use the `NUXT_SOLIDTIME_BASE_URL`, `NUXT_SOLIDTIME_API_TOKEN`, `NUXT_SOLIDTIME_ORGANIZATION_ID` and `NUXT_SOLIDTIME_CLIENT_ID` server-side environment variables documented in `.env.example`.
+The user has a self-hosted Solidtime instance. Configure the API base URL (including `/api`), access token and organization ID through private Nuxt runtime configuration (`NUXT_SOLIDTIME_BASE_URL`, `NUXT_SOLIDTIME_API_TOKEN`, `NUXT_SOLIDTIME_ORGANIZATION_ID`). Replace the current environment-based client ID with an explicit mapping stored in each Solidtime-billed application's client record. Retrieve Solidtime clients for the client settings selector. Pass the selected client's mapped ID to the time-entry and report requests.
 
 Progress: API authentication, project and task lookup, monthly billable time-entry import and Detailed Report PDF retrieval are verified against the live instance. The October reference report matches the expected period, duration and page count. Local MongoDB is running and authenticated on port 27017.
 
@@ -83,7 +83,7 @@ References:
 
 ## Integration configuration
 
-Configure all external integrations through server-side environment variables. Email delivery uses Nodemailer with environment variables for SMTP host, port, TLS settings, authentication and sender details. Document the required variables in `.env.example` during implementation. The web settings are for business and invoice data.
+Configure external connection details through server-side environment variables. Email delivery uses Nodemailer with environment variables for SMTP host, port, TLS settings, authentication and sender details. Document the required variables in `.env.example` during implementation. The web settings are for business data, invoice data and individual client billing sources and mappings.
 
 ## Web views
 
@@ -91,8 +91,8 @@ Use English for all application interface text. Generate invoices and email cont
 
 - Dashboard: show revenue (net invoice amounts), expenses, cash received (direct payments and Junico payouts), outstanding invoice amounts and recorded billable hours. Include a monthly revenue and expense chart, a revenue breakdown by client, and year, month and client filters. Group output VAT and confirmed deductible input VAT in a separate tax section. Keep the primary view focused on finances. Use invoice amounts for revenue and expenses, and payment dates for cash received. Preserve the distinction between an invoice amount and a Junico bank payout.
 - Invoice history: list, filter, inspect and download previous invoices and documents. Support assisted import of historical PDFs, field extraction, review, corrections and bulk approval of valid documents as defined in the business rules.
-- New invoice: client and month selection, Solidtime import, editable activity descriptions, calculation preview, finalization and send action.
-- Settings: business details, clients, rates and numbering.
+- New invoice: select a Solidtime-billed client and month, import work through its mapped client ID, edit activity descriptions, preview calculations, finalize and send.
+- Settings: business details, clients, billing sources, Solidtime client mapping, rates and numbering. The Solidtime client selector obtains the available clients through the backend.
 
 ## Implementation milestones
 
@@ -103,7 +103,7 @@ The user approved the following order. All stages are pending. Complete and revi
 | Stage | Work | Acceptance criteria |
 |---|---|---|
 | 1 | Verify Solidtime integration | Import Beispiel work for a selected month and obtain the matching Detailed Report PDF. |
-| 2 | Persistence and settings | Start MongoDB with Docker Compose. Save and retrieve business and client settings. |
+| 2 | Persistence and settings | Start MongoDB with Docker Compose. Save and retrieve business and client settings, billing sources and explicit Solidtime client mappings. Verify that only Solidtime-billed clients can supply data for generated invoices. |
 | 3 | Invoice drafts | Import projects and tasks, edit activity descriptions, calculate amounts and save drafts. Verify number allocation and calendar boundaries. |
 | 4 | Invoice template | Generate an A4 PDF that preserves the October Pages layout. Verify the layout with the reference and with longer descriptions. |
 | 5 | Report integration | Merge the finalized invoice and Solidtime report. Save all documents and verify the page order. |

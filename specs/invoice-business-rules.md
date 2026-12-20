@@ -4,7 +4,7 @@
 
 The user starts invoice creation manually. Automatic monthly draft creation is an early follow-up after the first release.
 
-1. Select the client and billing month. The defaults are Beispiel and the previous calendar month.
+1. Select a client with Solidtime billing and a billing month. The default month is the previous calendar month. Beispiel is the initial Solidtime-linked client.
 2. Get work durations and tasks from Solidtime for the selected client and period.
 3. Group work by Solidtime project. Generate an activity description from its tasks. Let the user edit the description.
 4. Calculate the invoice amounts. Let the user review and edit the draft.
@@ -19,15 +19,15 @@ The user starts invoice creation manually. Automatic monthly draft creation is a
 - Importing a previous invoice increases its issue-year counter if necessary. Use the next available sequence for a new invoice. Allow the user to configure the next sequence manually to account for invoices that are not yet imported. A manual setting or import must never decrease the counter or permit a duplicate invoice number. For example, importing `10/2026` and `11/2026` makes the next number `12/2026` if no higher number has been reserved.
 - Use the current date as the invoice issue date. The billing period can be a different month or year.
 - Use Solidtime projects as invoice row groups. The example contains Backend, Frontend, Code Supervision and Dev Ops.
-- Import only completed billable time for the configured Beispiel client. Use `Europe/Berlin` for calendar month boundaries and the current date. Assign each entry to the month in which it starts, as Solidtime does. Use its recorded duration in full. Group durations by project.
+- Import only completed billable time for the Solidtime client ID mapped to the selected application client. Use `Europe/Berlin` for calendar month boundaries and the current date. Assign each entry to the month in which it starts, as Solidtime does. Use its recorded duration in full. Group durations by project.
 - Preserve the exact duration in seconds. Sum the exact durations for each project, then round the project total to the nearest minute. Use the rounded project duration to calculate the invoice row amount and display its hours and minutes.
 - Generate the initial activity description for each project from its Solidtime task names. For an entry without a task, use its description if available. Combine duplicate names or descriptions, sum their durations, sort by total duration in descending order and join the values with commas. The user must be able to edit the result before finalization.
-- Beispiel is the only client for which the application generates invoices. Configure one hourly rate per client, used for all its project rows. The example rate is 40,00 EUR per hour. Configure its VAT rate separately, because it can change over time. Do not define business-wide default rates or per-project rate overrides.
+- Generate invoices for clients that explicitly use Solidtime as their billing source. Beispiel is the only such client initially. Configure one hourly rate per Solidtime-billed client, used for all its project rows. The example rate is 40,00 EUR per hour. Configure its VAT rate separately, because it can change over time. Do not define business-wide default rates or per-project rate overrides.
 - Junico clients remain managed in Junico. Import their financial data, including invoices with no VAT. The sample invoice for Muster-Tech GmbH states an exemption for teaching services under § 4 Nr. 21 UStG. Preserve the VAT amount and the original tax treatment stated on each document. The associated Junico Community Fee can have VAT even when the income invoice is exempt.
 - Preserve the German invoice layout from [10_Oktober.pages](../examples/10_Oktober.pages). HTML-to-PDF generation is approved if the layout is preserved.
 - The application interface uses English. Invoice documents and generated emails use German. Multilingual support is outside the first release.
 - Keep previous invoices available for future reports and tax functions.
-- Support assisted import of previous invoice PDFs with automatic field extraction, manual corrections and user approval. Require the existing invoice number, issue date, billing month, net amount, VAT amount and PDF. Calculate the gross amount, use Beispiel as the default client for direct invoices, and accept the payment date when known. Project details and work hours are optional. Preserve the original invoice number and reject duplicates. Allow approval of all valid documents in one action.
+- Support assisted import of previous invoice PDFs with automatic field extraction, manual corrections and user approval. Require the existing invoice number, issue date, billing month, net amount, VAT amount and PDF. Calculate the gross amount and associate the invoice with its client during review. Accept the payment date when known. Project details and work hours are optional. Preserve the original invoice number and reject duplicates. Allow approval of all valid documents in one action.
 
 ## Document layout
 
@@ -73,7 +73,15 @@ The example shows a 30-day payment period. The current rate, VAT rate, currency 
 
 Business settings: name, address, telephone, email, tax number, bank name, IBAN, BIC, issue location and payment period.
 
-Client settings for Beispiel: company name, address, country, invoice recipient email, hourly rate and VAT rate. Set the Solidtime client ID through server-side environment configuration. For Junico clients, store invoice party details from imported documents.
+## Client billing sources
+
+Each client has an independent application ID, company name and address, and a billing source of `solidtime` or `pdf`. Clients using `solidtime` require an explicit `solidtimeClientId` selected from the configured Solidtime organization, an invoice recipient email, hourly rate and VAT rate. Store the mapping on the client record. Client names can differ between the application and Solidtime. Use the mapped ID for time entry and report requests.
+
+Clients using `pdf` receive their invoices through external processes, such as Junico. Their financial data comes from imported invoices. Solidtime tracking for these clients can be incomplete. Their generated-invoice billing settings and Solidtime mapping are unnecessary. PDF imports also support historical invoices for Solidtime-billed clients. During import review, associate the document with an existing application client or create a new client if necessary. Name matching can suggest a client for review.
+
+Initial configuration: Beispiel uses `solidtime`; Musterfirma and Muster-Tech use `pdf`.
+
+Every client requires an explicit billing source.
 
 Invoice data: number, issue date, billing period, copies of business and client details, project rows, source task data, editable activity descriptions, durations, rates, amounts, currency, VAT and tax treatment, payment due date, status, documents and email history. Imported Junico fees also retain the related income invoice number, fee base, fee percentage and expected payout when stated.
 
@@ -96,7 +104,7 @@ Invoice data: number, issue date, billing period, copies of business and client 
 ## Email delivery
 
 - Use the confirmed one-line German body `Anbei die Rechnung für {month} {year}` with the German billing month name and billing year. For example, `Anbei die Rechnung für Oktober 2026`.
-- Delivery uses Nodemailer with SMTP settings supplied through server-side environment variables. All external integration configuration uses environment variables.
+- Delivery uses Nodemailer with SMTP settings supplied through server-side environment variables. External connection configuration uses environment variables. Per-client Solidtime mappings are client settings.
 - Use the recipient from client settings, subject `Rechnung für {month} {year}`, and attachment filename `Rechnung_{sequence}-{year}.pdf`. Attach the combined invoice and Solidtime report PDF. Allow review and editing before sending.
 
 ## Junico and PDF import extension
