@@ -25,6 +25,9 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
+    mongodb: {
+      uri: ''
+    },
     solidtime: {
       baseUrl: '',
       apiToken: '',
