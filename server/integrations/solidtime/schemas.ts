@@ -14,6 +14,18 @@ export const solidtimeProjectsResponseSchema = z.object({
   })
 })
 
+export const solidtimeTasksResponseSchema = z.object({
+  data: z.array(z.object({
+    id: z.uuid(),
+    name: z.string(),
+    project_id: z.uuid()
+  })),
+  meta: z.object({
+    current_page: z.int().positive(),
+    last_page: z.int().positive()
+  })
+})
+
 export const solidtimeTimeEntriesResponseSchema = z.object({
   data: z.array(z.object({
     id: z.uuid(),

@@ -1,5 +1,5 @@
 import { up } from 'up-fetch'
-import { solidtimeProjectsResponseSchema, solidtimeTimeEntriesResponseSchema } from './schemas'
+import { solidtimeProjectsResponseSchema, solidtimeTasksResponseSchema, solidtimeTimeEntriesResponseSchema } from './schemas'
 
 function createSolidtimeClient() {
   const { baseUrl, apiToken, organizationId } = useRuntimeConfig().solidtime
@@ -23,6 +23,15 @@ export async function getSolidtimeProjects() {
 
   return solidtime('/projects', {
     schema: solidtimeProjectsResponseSchema
+  })
+}
+
+export async function getSolidtimeTasks(page = 1) {
+  const solidtime = createSolidtimeClient()
+
+  return solidtime('/tasks', {
+    params: { page },
+    schema: solidtimeTasksResponseSchema
   })
 }
 
