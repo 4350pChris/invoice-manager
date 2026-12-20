@@ -70,9 +70,9 @@ Confirmed statuses: Draft, Finalized, Sent, Paid, Cancelled. Follow the [invoice
 
 The user has a self-hosted Solidtime instance. Configure the API base URL (including `/api`), access token, organization ID and default Solidtime client ID through private Nuxt runtime configuration. Use the `NUXT_SOLIDTIME_BASE_URL`, `NUXT_SOLIDTIME_API_TOKEN`, `NUXT_SOLIDTIME_ORGANIZATION_ID` and `NUXT_SOLIDTIME_CLIENT_ID` server-side environment variables documented in `.env.example`.
 
-Progress: API authentication, project and task lookup, monthly billable time-entry import and Detailed Report PDF retrieval are verified against the live instance. The October reference report matches the expected period, duration and page count. Solidtime assigns report entries by their start time, so report reconciliation for entries crossing a monthly boundary remains a verification item before invoice finalization.
+Progress: API authentication, project and task lookup, monthly billable time-entry import and Detailed Report PDF retrieval are verified against the live instance. The October reference report matches the expected period, duration and page count. Local MongoDB is running and authenticated on port 27017.
 
-Verify access to the REST API, project and task data, time entries, and Detailed Report PDF export. Use the Reporting > Detailed report, matching `examples/direct-october.pdf`. Use the same client, billable-time and date filters for the invoice and the report. Check whether the Solidtime report includes only the portions of entries within the selected month. Validate API responses and handle pagination and partial failures.
+Verify access to the REST API, project and task data, time entries, and Detailed Report PDF export. Use the Reporting > Detailed report, matching `examples/direct-october.pdf`. Use the same client, billable-time and date filters for the invoice and the report. Assign time entries to their start month and use their full recorded duration. Validate API responses and handle pagination and partial failures.
 
 References:
 

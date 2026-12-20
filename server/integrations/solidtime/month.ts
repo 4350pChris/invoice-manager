@@ -8,26 +8,24 @@ export function getMonthBounds(year: number, month: number) {
 
   const start = new TZDate(year, month - 1, 1, 'Europe/Berlin')
   const end = new TZDate(year, month, 1, 'Europe/Berlin')
-  const lookbackStart = new TZDate(year, month - 1, 0, 'Europe/Berlin')
 
   return {
     start: new Date(start.getTime()),
-    end: new Date(end.getTime()),
-    lookbackStart: new Date(lookbackStart.getTime())
+    end: new Date(end.getTime())
   }
 }
 
-export function getDurationInPeriod(entryStart: string, entryEnd: string, start: Date, end: Date) {
-  const overlapStart = Math.max(Date.parse(entryStart), start.getTime())
-  const overlapEnd = Math.min(Date.parse(entryEnd), end.getTime())
+function getMonthFilters(year: number, month: number) {
+  const { start, end } = getMonthBounds(year, month)
 
-  return Math.max(0, Math.floor((overlapEnd - overlapStart) / 1000))
+  return {
+    startFilter: start.toISOString().replace('.000Z', 'Z'),
+    endFilter: new Date(end.getTime() - 1000).toISOString().replace('.000Z', 'Z')
+  }
 }
 
 export async function getSolidtimeDetailedReportForMonth(year: number, month: number) {
-  const { start, end } = getMonthBounds(year, month)
-  const startFilter = start.toISOString().replace('.000Z', 'Z')
-  const endFilter = new Date(end.getTime() - 1000).toISOString().replace('.000Z', 'Z')
+  const { startFilter, endFilter } = getMonthFilters(year, month)
 
   return getSolidtimeDetailedReport(startFilter, endFilter)
 }
@@ -37,11 +35,8 @@ export async function getSolidtimeTimeEntriesForMonth(year: number, month: numbe
     throw new Error('Invalid Solidtime page size')
   }
 
-  const { start, end, lookbackStart } = getMonthBounds(year, month)
-  const startFilter = lookbackStart.toISOString().replace('.000Z', 'Z')
-  const endFilter = end.toISOString().replace('.000Z', 'Z')
+  const { startFilter, endFilter } = getMonthFilters(year, month)
 
-  // Solidtime filters by entry start time. Include the preceding calendar day.
   const firstPage = await getSolidtimeTimeEntries(startFilter, endFilter, limit, 0)
   const total = firstPage.meta.total
   const remainingPageCount = Math.max(0, Math.ceil(total / limit) - 1)
@@ -55,16 +50,5 @@ export async function getSolidtimeTimeEntriesForMonth(year: number, month: numbe
     throw new Error('Solidtime returned inconsistent time entries during pagination')
   }
 
-  const entries = []
-  for (const entry of timeEntries) {
-    if (entry.billable && entry.end) {
-      const durationInPeriod = getDurationInPeriod(entry.start, entry.end, start, end)
-
-      if (durationInPeriod > 0) {
-        entries.push({ ...entry, durationInPeriod })
-      }
-    }
-  }
-
-  return entries
+  return timeEntries.filter(entry => entry.billable && entry.end && entry.duration > 0)
 }
