@@ -1,5 +1,5 @@
 import { up } from 'up-fetch'
-import { solidtimeProjectsResponseSchema, solidtimeTasksResponseSchema, solidtimeTimeEntriesResponseSchema } from './schemas'
+import { solidtimeProjectsResponseSchema, solidtimeReportResponseSchema, solidtimeTasksResponseSchema, solidtimeTimeEntriesResponseSchema } from './schemas'
 
 function createSolidtimeClient() {
   const { baseUrl, apiToken, organizationId } = useRuntimeConfig().solidtime
@@ -56,4 +56,37 @@ export async function getSolidtimeTimeEntries(start: string, end: string, limit:
     },
     schema: solidtimeTimeEntriesResponseSchema
   })
+}
+
+export async function getSolidtimeDetailedReport(start: string, end: string) {
+  const { clientId } = useRuntimeConfig().solidtime
+
+  if (!clientId) {
+    throw new Error('Solidtime client ID is missing')
+  }
+
+  const solidtime = createSolidtimeClient()
+  const { download_url: downloadUrl } = await solidtime('/time-entries/export', {
+    params: {
+      'client_ids[]': clientId,
+      'billable': true,
+      'active': false,
+      'start': start,
+      'end': end,
+      'format': 'pdf'
+    },
+    schema: solidtimeReportResponseSchema
+  })
+
+  const response = await fetch(downloadUrl, { redirect: 'error', signal: AbortSignal.timeout(60000) })
+  if (!response.ok) {
+    throw new Error(`Solidtime report download failed (${response.status})`)
+  }
+
+  const pdf = Buffer.from(await response.arrayBuffer())
+  if (pdf.subarray(0, 5).toString() !== '%PDF-') {
+    throw new Error('Solidtime report is not a PDF')
+  }
+
+  return pdf
 }

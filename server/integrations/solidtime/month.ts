@@ -1,5 +1,5 @@
 import { TZDate } from '@date-fns/tz'
-import { getSolidtimeTimeEntries } from './client'
+import { getSolidtimeDetailedReport, getSolidtimeTimeEntries } from './client'
 
 export function getMonthBounds(year: number, month: number) {
   if (!Number.isInteger(year) || year < 1000 || year > 9998 || !Number.isInteger(month) || month < 1 || month > 12) {
@@ -22,6 +22,14 @@ export function getDurationInPeriod(entryStart: string, entryEnd: string, start:
   const overlapEnd = Math.min(Date.parse(entryEnd), end.getTime())
 
   return Math.max(0, Math.floor((overlapEnd - overlapStart) / 1000))
+}
+
+export async function getSolidtimeDetailedReportForMonth(year: number, month: number) {
+  const { start, end } = getMonthBounds(year, month)
+  const startFilter = start.toISOString().replace('.000Z', 'Z')
+  const endFilter = new Date(end.getTime() - 1000).toISOString().replace('.000Z', 'Z')
+
+  return getSolidtimeDetailedReport(startFilter, endFilter)
 }
 
 export async function getSolidtimeTimeEntriesForMonth(year: number, month: number, limit = 100) {

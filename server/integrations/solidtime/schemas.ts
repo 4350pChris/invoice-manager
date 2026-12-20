@@ -41,3 +41,7 @@ export const solidtimeTimeEntriesResponseSchema = z.object({
     total: z.int().nonnegative()
   })
 })
+
+export const solidtimeReportResponseSchema = z.object({
+  download_url: z.httpUrl()
+})
