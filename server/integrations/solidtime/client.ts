@@ -1,3 +1,4 @@
+import { TZDate } from '@date-fns/tz'
 import { up } from 'up-fetch'
 import { type SolidtimeClient, solidtimeClientsResponseSchema, type SolidtimeProject, solidtimeProjectsResponseSchema, solidtimeReportResponseSchema, type SolidtimeTask, solidtimeTasksResponseSchema, type SolidtimeTimeEntry, solidtimeTimeEntriesResponseSchema } from './schemas'
 
@@ -52,7 +53,7 @@ export async function getSolidtimeTasks(page = 1): Promise<SolidtimeTask[]> {
   return response.data
 }
 
-export async function getSolidtimeTimeEntries(start: string, end: string, limit: number, offset: number): Promise<SolidtimeTimeEntry[]> {
+async function getSolidtimeTimeEntriesPage(start: string, end: string, limit: number, offset: number) {
   const { clientId } = useRuntimeConfig().solidtime
 
   if (!clientId) {
@@ -61,7 +62,7 @@ export async function getSolidtimeTimeEntries(start: string, end: string, limit:
 
   const solidtime = createSolidtimeClient()
 
-  const response = await solidtime('/time-entries', {
+  return solidtime('/time-entries', {
     params: {
       'client_ids[]': clientId,
       'billable': true,
@@ -73,17 +74,16 @@ export async function getSolidtimeTimeEntries(start: string, end: string, limit:
     },
     schema: solidtimeTimeEntriesResponseSchema
   })
-
-  return response.data
 }
 
-export async function getSolidtimeDetailedReport(start: string, end: string) {
+export async function getSolidtimeDetailedReport(year: number, month: number) {
   const { clientId } = useRuntimeConfig().solidtime
 
   if (!clientId) {
     throw new Error('Solidtime client ID is missing')
   }
 
+  const { startFilter: start, endFilter: end } = getMonthFilters(year, month)
   const solidtime = createSolidtimeClient()
   const { download_url: downloadUrl } = await solidtime('/time-entries/export', {
     params: {
@@ -108,4 +108,50 @@ export async function getSolidtimeDetailedReport(start: string, end: string) {
   }
 
   return pdf
+}
+
+function getMonthBounds(year: number, month: number) {
+  if (!Number.isInteger(year) || year < 1000 || year > 9998 || !Number.isInteger(month) || month < 1 || month > 12) {
+    throw new Error('Invalid billing month')
+  }
+
+  const start = new TZDate(year, month - 1, 1, 'Europe/Berlin')
+  const end = new TZDate(year, month, 1, 'Europe/Berlin')
+
+  return {
+    start: new Date(start.getTime()),
+    end: new Date(end.getTime())
+  }
+}
+
+function getMonthFilters(year: number, month: number) {
+  const { start, end } = getMonthBounds(year, month)
+
+  return {
+    startFilter: start.toISOString().replace('.000Z', 'Z'),
+    endFilter: new Date(end.getTime() - 1000).toISOString().replace('.000Z', 'Z')
+  }
+}
+
+export async function getSolidtimeTimeEntries(year: number, month: number, limit = 100): Promise<SolidtimeTimeEntry[]> {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 500) {
+    throw new Error('Invalid Solidtime page size')
+  }
+
+  const { startFilter, endFilter } = getMonthFilters(year, month)
+
+  const firstPage = await getSolidtimeTimeEntriesPage(startFilter, endFilter, limit, 0)
+  const total = firstPage.meta.total
+  const remainingPageCount = Math.max(0, Math.ceil(total / limit) - 1)
+  const remainingPages = await Promise.all(Array.from({ length: remainingPageCount }, (_, index) =>
+    getSolidtimeTimeEntriesPage(startFilter, endFilter, limit, (index + 1) * limit)
+  ))
+  const pages = [firstPage, ...remainingPages]
+  const timeEntries = pages.flatMap(page => page.data)
+
+  if (pages.some(page => page.meta.total !== total) || timeEntries.length !== total || new Set(timeEntries.map(entry => entry.id)).size !== total) {
+    throw new Error('Solidtime returned inconsistent time entries during pagination')
+  }
+
+  return timeEntries.filter(entry => entry.billable && entry.end && entry.duration > 0)
 }
