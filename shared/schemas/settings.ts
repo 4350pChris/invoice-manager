@@ -22,24 +22,39 @@ export const businessSettingsSchema = z.object({
   paymentTermDays: z.int().positive()
 })
 
-export const clientSettingsSchema = z.object({
+const clientDetailsSchema = z.object({
   name: requiredText,
-  address: addressSchema,
+  address: addressSchema
+})
+
+export const solidtimeBilledClientSchema = clientDetailsSchema.extend({
+  billingSource: z.literal('solidtime'),
+  solidtimeClientId: z.uuid(),
   invoiceRecipientEmail: z.email(),
   hourlyRateCents: z.int().nonnegative(),
   vatRateBasisPoints: z.int().min(0).max(10000)
 })
 
+export const pdfBilledClientSchema = clientDetailsSchema.extend({
+  billingSource: z.literal('pdf')
+})
+
+export const clientSchema = z.discriminatedUnion('billingSource', [
+  solidtimeBilledClientSchema,
+  pdfBilledClientSchema
+])
+
 export const businessSettingsDocumentSchema = businessSettingsSchema.extend({
   _id: z.string()
 })
 
-export const clientSettingsDocumentSchema = clientSettingsSchema.extend({
-  _id: z.string()
-})
+export const clientDocumentSchema = z.discriminatedUnion('billingSource', [
+  solidtimeBilledClientSchema.extend({ _id: z.string() }),
+  pdfBilledClientSchema.extend({ _id: z.string() })
+])
 
 export type Address = z.infer<typeof addressSchema>
 export type BusinessSettings = z.infer<typeof businessSettingsSchema>
-export type ClientSettings = z.infer<typeof clientSettingsSchema>
+export type Client = z.infer<typeof clientSchema>
 export type BusinessSettingsDocument = z.infer<typeof businessSettingsDocumentSchema>
-export type ClientSettingsDocument = z.infer<typeof clientSettingsDocumentSchema>
+export type ClientDocument = z.infer<typeof clientDocumentSchema>

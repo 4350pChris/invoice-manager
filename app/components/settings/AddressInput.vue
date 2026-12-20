@@ -12,7 +12,10 @@ const fields = [
 </script>
 
 <template>
-  <div class="grid gap-3 sm:grid-cols-2">
+  <fieldset class="grid gap-3 sm:grid-cols-2">
+    <legend class="text-sm font-medium mb-1">
+      Address
+    </legend>
     <UFormField
       v-for="field in fields"
       :key="field.name"
@@ -25,5 +28,5 @@ const fields = [
         @update:model-value="address = { ...address, [field.name]: $event }"
       />
     </UFormField>
-  </div>
+  </fieldset>
 </template>

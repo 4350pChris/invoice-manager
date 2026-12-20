@@ -1,9 +1,9 @@
-import { UEmpty } from '../../.nuxt/components';
 <script setup lang="ts">
+import { SettingsAddressInput } from '#components'
 import {
   businessSettingsSchema,
   type BusinessSettings,
-  type ClientSettings
+  type Client
 } from '#shared/schemas/settings'
 
 const [business, clients] = await Promise.all([
@@ -13,6 +13,9 @@ const [business, clients] = await Promise.all([
 
 const toast = useToast()
 const isCreatingClient = ref(false)
+const businessFormSchema = businessSettingsSchema.extend({
+  address: businessSettingsSchema.shape.address.meta({ title: null, input: { component: SettingsAddressInput } })
+})
 
 async function saveSettings(
   cb: () => Promise<void>
@@ -34,16 +37,18 @@ async function saveBusinessSettings(settings: BusinessSettings) {
   )
 }
 
-async function saveClientSettings(id: string, settings: ClientSettings) {
-  await saveSettings(() =>
-    $fetch(`/api/settings/clients/${id}`, {
+async function saveClient(id: string, settings: Client) {
+  await saveSettings(async () => {
+    const { settings: updatedClient } = await $fetch(`/api/settings/clients/${id}`, {
       method: 'PUT',
       body: settings
     })
-  )
+
+    clients.data.value = (clients.data.value ?? []).map(client => client._id === id ? updatedClient : client)
+  })
 }
 
-async function createClient(settings: ClientSettings) {
+async function createClient(settings: Client) {
   try {
     const client = await $fetch('/api/settings/clients', {
       method: 'POST',
@@ -82,9 +87,10 @@ async function createClient(settings: ClientSettings) {
         </template>
 
         <AutoForm
-          :schema="businessSettingsSchema"
+          name="business-settings"
+          :schema="businessFormSchema"
           :initial-state="
-            business.data.value ?? undefined
+            business.data.value?.settings ?? undefined
           "
           :config="{
             submit: { props: { label: 'Save settings' } }
@@ -119,7 +125,7 @@ async function createClient(settings: ClientSettings) {
           v-for="client in clients.data.value ?? []"
           :key="client._id"
           :client="client"
-          @save="saveClientSettings(client._id, $event)"
+          @save="saveClient(client._id, $event)"
         />
       </UCard>
     </div>

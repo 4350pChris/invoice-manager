@@ -1,4 +1,4 @@
-import { clientSettingsSchema } from '#shared/schemas/settings'
+import { clientSchema } from '#shared/schemas/settings'
 import { clients } from '#server/modules/settings/models'
 
 export default defineEventHandler(async (event) => {
@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, message: 'Missing client ID' })
   }
 
-  const settings = await readValidatedBody(event, clientSettingsSchema.parse)
+  const settings = await readValidatedBody(event, clientSchema.parse)
 
   return { settings: await clients.saveById(id, settings) }
 })

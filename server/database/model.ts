@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { z } from 'zod'
 import { getDatabase } from './client'
 
-export function defineModel<Schema extends z.ZodObject, DocumentSchema extends z.ZodObject>({ collection, schema, documentSchema }: {
+export function defineModel<Schema extends z.ZodType<Record<string, unknown>>, DocumentSchema extends z.ZodType<Record<string, unknown>>>({ collection, schema, documentSchema }: {
   collection: string
   schema: Schema
   documentSchema: DocumentSchema
