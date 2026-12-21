@@ -106,6 +106,13 @@ async function finalizeInvoice() {
           </template>
         </UModal>
         <UButton
+          v-if="invoice.source === 'solidtime' && invoice.status !== 'draft'"
+          :to="`/api/invoices/${id}/pdf`"
+          target="_blank"
+          label="PDF"
+          icon="i-lucide-file-text"
+        />
+        <UButton
           v-if="invoice.status === 'draft'"
           label="Finalize invoice"
           :loading="isFinalizing"

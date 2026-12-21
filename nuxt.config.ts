@@ -1,3 +1,21 @@
+import { createRequire } from 'node:module'
+
+const clientRequire = createRequire(createRequire(import.meta.url).resolve('@libsql/client'))
+const libsqlRequire = createRequire(clientRequire.resolve('libsql'))
+const { optionalDependencies } = libsqlRequire('./package.json') as { optionalDependencies: Record<string, string> }
+
+// libsql selects its native binary at runtime, so Nitro cannot trace it automatically.
+const libsqlBindings = Object.keys(optionalDependencies).flatMap((name) => {
+  try {
+    return [libsqlRequire.resolve(name)]
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'MODULE_NOT_FOUND') {
+      return []
+    }
+    throw error
+  }
+})
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   modules: [
@@ -27,6 +45,7 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
+    pdfRenderOrigin: 'http://localhost:3000',
     solidtime: {
       baseUrl: '',
       apiToken: '',
@@ -39,6 +58,12 @@ export default defineNuxtConfig({
   },
 
   compatibilityDate: '2026-06-30',
+
+  nitro: {
+    externals: {
+      traceInclude: libsqlBindings
+    }
+  },
 
   hub: {
     db: {

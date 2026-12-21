@@ -11,6 +11,8 @@ useHead({
   }
 })
 
+const route = useRoute()
+
 const links = [{
   label: 'Settings',
   to: '/settings'
@@ -23,7 +25,11 @@ const links = [{
 
 <template>
   <UApp>
-    <div class="flex flex-col min-h-screen">
+    <NuxtPage v-if="route.meta.layout === false" />
+    <div
+      v-else
+      class="flex flex-col min-h-screen"
+    >
       <UHeader :ui="{ root: 'border-transparent' }">
         <template #left>
           <NuxtLink
