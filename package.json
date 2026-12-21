@@ -18,6 +18,7 @@
     "@date-fns/tz": "^1.5.0",
     "@iconify-json/lucide": "^1.2.165",
     "@iconify-json/simple-icons": "^1.2.106",
+    "@internationalized/date": "^3.12.4",
     "@libsql/client": "^0.18.0",
     "@norbiros/nuxt-auto-form": "^0.6.3",
     "@nuxt/hints": "1.1.7",
