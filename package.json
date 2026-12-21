@@ -23,6 +23,7 @@
     "@nuxt/test-utils": "4.5.0",
     "@nuxt/ui": "^4.13.2",
     "@vueuse/nuxt": "15.1.0",
+    "decimal.js": "^10.6.0",
     "mongodb": "^7.10.1",
     "nuxt": "^4.7.1",
     "tailwindcss": "^4.3.5",
