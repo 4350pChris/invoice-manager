@@ -7,3 +7,6 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - '@nuxt/ui'
+
+patchedDependencies:
+  '@nuxthub/core@0.10.17': patches/@nuxthub__core@0.10.17.patch

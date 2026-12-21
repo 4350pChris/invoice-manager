@@ -1,0 +1,14 @@
+diff --git a/cli/utils/db.mjs b/cli/utils/db.mjs
+index f812d24b0f5b16c169af1501830bbc15d0069bb3..34f6164fcdaf3870284d1f56a01d0bfa61b5484e 100644
+--- a/cli/utils/db.mjs
++++ b/cli/utils/db.mjs
+@@ -62,7 +62,8 @@ function resolveWithExtensions(path) {
+ export async function getBuildDir(cwd) {
+   try {
+     // The CLI loads env files itself (see --dotenv)
+-    const config = await loadNuxtConfig({ cwd, dotenv: false })
++    // Match the prepare command, which writes the database configuration.
++    const config = await loadNuxtConfig({ cwd, dotenv: false, overrides: { _prepare: true } })
+     return resolve(cwd, config.buildDir || '.nuxt')
+   } catch {
+     return join(cwd, '.nuxt')
