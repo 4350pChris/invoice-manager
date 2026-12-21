@@ -73,7 +73,7 @@ CREATE TABLE `invoices` (
 	`business` text NOT NULL,
 	`client` text NOT NULL,
 	`currency` text NOT NULL,
-	`hourlyRateCents` integer NOT NULL,
+	`hourlyRateCents` integer,
 	`vatRateBasisPoints` integer NOT NULL,
 	`netAmountCents` integer NOT NULL,
 	`vatAmountCents` integer NOT NULL,
@@ -86,11 +86,12 @@ CREATE TABLE `invoices` (
 	`paymentDueDate` text,
 	`paymentDate` text,
 	FOREIGN KEY (`clientId`) REFERENCES `clients`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "invoices_source" CHECK("invoices"."source" IN ('solidtime', 'direct', 'junico') AND ("invoices"."source" = 'solidtime' OR "invoices"."status" != 'draft') AND ("invoices"."source" != 'solidtime' OR "invoices"."hourlyRateCents" IS NOT NULL)),
 	CONSTRAINT "invoices_billing_period" CHECK("invoices"."year" BETWEEN 1000 AND 9998 AND "invoices"."month" BETWEEN 1 AND 12),
 	CONSTRAINT "invoices_lifecycle" CHECK((
     "invoices"."status" = 'draft' AND "invoices"."number" IS NULL AND "invoices"."issueDate" IS NULL AND "invoices"."paymentDueDate" IS NULL AND "invoices"."paymentDate" IS NULL
   ) OR (
-    "invoices"."status" IN ('finalized', 'sent', 'paid', 'cancelled') AND "invoices"."number" IS NOT NULL AND "invoices"."issueDate" IS NOT NULL AND "invoices"."paymentDueDate" IS NOT NULL
+    "invoices"."status" IN ('finalized', 'sent', 'paid', 'cancelled') AND "invoices"."number" IS NOT NULL AND "invoices"."issueDate" IS NOT NULL AND ("invoices"."source" != 'solidtime' OR "invoices"."paymentDueDate" IS NOT NULL)
     AND (("invoices"."status" = 'paid' AND "invoices"."paymentDate" IS NOT NULL) OR ("invoices"."status" != 'paid' AND "invoices"."paymentDate" IS NULL))
   ))
 );

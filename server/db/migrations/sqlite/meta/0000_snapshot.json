@@ -399,7 +399,7 @@
           "name": "hourlyRateCents",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "vatRateBasisPoints": {
@@ -507,13 +507,17 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {
+        "invoices_source": {
+          "name": "invoices_source",
+          "value": "\"invoices\".\"source\" IN ('solidtime', 'direct', 'junico') AND (\"invoices\".\"source\" = 'solidtime' OR \"invoices\".\"status\" != 'draft') AND (\"invoices\".\"source\" != 'solidtime' OR \"invoices\".\"hourlyRateCents\" IS NOT NULL)"
+        },
         "invoices_billing_period": {
           "name": "invoices_billing_period",
           "value": "\"invoices\".\"year\" BETWEEN 1000 AND 9998 AND \"invoices\".\"month\" BETWEEN 1 AND 12"
         },
         "invoices_lifecycle": {
           "name": "invoices_lifecycle",
-          "value": "(\n    \"invoices\".\"status\" = 'draft' AND \"invoices\".\"number\" IS NULL AND \"invoices\".\"issueDate\" IS NULL AND \"invoices\".\"paymentDueDate\" IS NULL AND \"invoices\".\"paymentDate\" IS NULL\n  ) OR (\n    \"invoices\".\"status\" IN ('finalized', 'sent', 'paid', 'cancelled') AND \"invoices\".\"number\" IS NOT NULL AND \"invoices\".\"issueDate\" IS NOT NULL AND \"invoices\".\"paymentDueDate\" IS NOT NULL\n    AND ((\"invoices\".\"status\" = 'paid' AND \"invoices\".\"paymentDate\" IS NOT NULL) OR (\"invoices\".\"status\" != 'paid' AND \"invoices\".\"paymentDate\" IS NULL))\n  )"
+          "value": "(\n    \"invoices\".\"status\" = 'draft' AND \"invoices\".\"number\" IS NULL AND \"invoices\".\"issueDate\" IS NULL AND \"invoices\".\"paymentDueDate\" IS NULL AND \"invoices\".\"paymentDate\" IS NULL\n  ) OR (\n    \"invoices\".\"status\" IN ('finalized', 'sent', 'paid', 'cancelled') AND \"invoices\".\"number\" IS NOT NULL AND \"invoices\".\"issueDate\" IS NOT NULL AND (\"invoices\".\"source\" != 'solidtime' OR \"invoices\".\"paymentDueDate\" IS NOT NULL)\n    AND ((\"invoices\".\"status\" = 'paid' AND \"invoices\".\"paymentDate\" IS NOT NULL) OR (\"invoices\".\"status\" != 'paid' AND \"invoices\".\"paymentDate\" IS NULL))\n  )"
         }
       }
     }

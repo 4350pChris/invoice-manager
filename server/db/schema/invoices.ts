@@ -1,17 +1,16 @@
 import { relations, sql } from 'drizzle-orm'
 import { check, foreignKey, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
-import type { Business } from '#shared/schemas/business'
-import { invoiceStatuses, type Invoice } from '#shared/schemas/invoices'
+import { invoiceSources, invoiceStatuses, type Invoice } from '#shared/schemas/invoices'
 import { clients } from './clients'
 
 export const invoices = sqliteTable('invoices', {
   id: integer().primaryKey({ autoIncrement: true }),
-  source: text({ enum: ['solidtime'] }).notNull(),
+  source: text({ enum: invoiceSources }).notNull(),
   clientId: integer().notNull().references(() => clients.id),
-  business: text({ mode: 'json' }).$type<Business>().notNull(),
+  business: text({ mode: 'json' }).$type<Invoice['business']>().notNull(),
   client: text({ mode: 'json' }).$type<Invoice['client']>().notNull(),
   currency: text({ enum: ['EUR'] }).notNull(),
-  hourlyRateCents: integer().notNull(),
+  hourlyRateCents: integer(),
   vatRateBasisPoints: integer().notNull(),
   netAmountCents: integer().notNull(),
   vatAmountCents: integer().notNull(),
@@ -24,11 +23,12 @@ export const invoices = sqliteTable('invoices', {
   paymentDueDate: text(),
   paymentDate: text()
 }, table => [
+  check('invoices_source', sql`${table.source} IN ('solidtime', 'direct', 'junico') AND (${table.source} = 'solidtime' OR ${table.status} != 'draft') AND (${table.source} != 'solidtime' OR ${table.hourlyRateCents} IS NOT NULL)`),
   check('invoices_billing_period', sql`${table.year} BETWEEN 1000 AND 9998 AND ${table.month} BETWEEN 1 AND 12`),
   check('invoices_lifecycle', sql`(
     ${table.status} = 'draft' AND ${table.number} IS NULL AND ${table.issueDate} IS NULL AND ${table.paymentDueDate} IS NULL AND ${table.paymentDate} IS NULL
   ) OR (
-    ${table.status} IN ('finalized', 'sent', 'paid', 'cancelled') AND ${table.number} IS NOT NULL AND ${table.issueDate} IS NOT NULL AND ${table.paymentDueDate} IS NOT NULL
+    ${table.status} IN ('finalized', 'sent', 'paid', 'cancelled') AND ${table.number} IS NOT NULL AND ${table.issueDate} IS NOT NULL AND (${table.source} != 'solidtime' OR ${table.paymentDueDate} IS NOT NULL)
     AND ((${table.status} = 'paid' AND ${table.paymentDate} IS NOT NULL) OR (${table.status} != 'paid' AND ${table.paymentDate} IS NULL))
   )`)
 ])

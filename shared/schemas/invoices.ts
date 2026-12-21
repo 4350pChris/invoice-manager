@@ -41,13 +41,15 @@ const clientSnapshotSchema = solidtimeBilledClientSchema.pick({
   invoiceRecipientEmail: true
 })
 
+export const invoiceSources = ['solidtime', 'direct', 'junico'] as const
+
 const invoiceDetailsSchema = z.object({
-  source: z.literal('solidtime'),
+  source: z.enum(invoiceSources),
   clientId: invoiceSelectionSchema.shape.clientId,
-  business: businessSchema,
-  client: clientSnapshotSchema,
+  business: businessSchema.partial().required({ name: true, address: true }),
+  client: clientSnapshotSchema.partial({ solidtimeClientId: true, invoiceRecipientEmail: true }),
   currency: z.literal('EUR'),
-  hourlyRateCents: solidtimeBilledClientSchema.shape.hourlyRateCents,
+  hourlyRateCents: solidtimeBilledClientSchema.shape.hourlyRateCents.nullable(),
   vatRateBasisPoints: solidtimeBilledClientSchema.shape.vatRateBasisPoints,
   netAmountCents: amountCents,
   vatAmountCents: amountCents,
@@ -59,13 +61,17 @@ const invoiceDetailsSchema = z.object({
 export const invoiceStatuses = ['draft', 'finalized', 'sent', 'paid', 'cancelled'] as const
 
 const draftInvoiceSchema = invoiceDetailsSchema.extend({
+  source: z.literal('solidtime'),
+  business: businessSchema,
+  client: clientSnapshotSchema,
+  hourlyRateCents: solidtimeBilledClientSchema.shape.hourlyRateCents,
   status: z.literal('draft')
 })
 
 const issuedInvoiceSchema = invoiceDetailsSchema.extend({
-  number: z.string().regex(/^[1-9]\d*\/\d{4}$/),
+  number: z.string().nonempty(),
   issueDate: z.iso.date(),
-  paymentDueDate: z.iso.date(),
+  paymentDueDate: z.iso.date().nullable(),
   status: z.enum(['finalized', 'sent', 'cancelled'])
 })
 
@@ -73,10 +79,13 @@ export const invoiceSchema = z.discriminatedUnion('status', [
   draftInvoiceSchema,
   issuedInvoiceSchema,
   issuedInvoiceSchema.extend({ status: z.literal('paid'), paymentDate: z.iso.date() })
-])
+]).refine(invoice => invoice.status === 'draft' || invoice.source !== 'solidtime' || (
+  /^[1-9]\d*\/\d{4}$/.test(invoice.number) && invoice.paymentDueDate !== null
+), 'Generated invoices require a direct invoice number and payment due date')
 
 export const invoiceRecordSchema = invoiceSchema.and(z.object({ id: z.int().positive() }))
 
+export type InvoiceStatus = z.infer<typeof invoiceStatuses[number]>
 export type InvoiceSelection = z.infer<typeof invoiceSelectionSchema>
 export type ProjectRow = z.infer<typeof projectRowSchema>
 export type Invoice = z.infer<typeof invoiceSchema>
