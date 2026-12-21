@@ -4,6 +4,12 @@ import { businessSettingsSchema, solidtimeBilledClientSchema } from './settings'
 const amountCents = z.int().nonnegative()
 const durationSeconds = z.int().nonnegative()
 
+export const invoiceSelectionSchema = z.object({
+  clientId: z.uuid(),
+  year: z.int().min(1000).max(9998),
+  month: z.int().min(1).max(12)
+})
+
 export const projectRowSchema = z.object({
   projectId: z.uuid(),
   projectName: z.string().nonempty(),
