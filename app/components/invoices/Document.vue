@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { today } from '@internationalized/date'
 import { computed } from 'vue'
 import type { Invoice } from '#shared/schemas/invoices'
 
@@ -10,6 +11,7 @@ const currency = new Intl.NumberFormat('de-DE', {
   useGrouping: false
 })
 const formatAmount = (cents: number) => currency.format(cents / 100)
+const issueDate = computed(() => (invoice.status === 'draft' ? today('Europe/Berlin').toString() : invoice.issueDate).split('-').reverse().join('.'))
 const billingPeriod = computed(() => new Intl.DateTimeFormat('de-DE', {
   month: 'long',
   year: 'numeric',
@@ -48,7 +50,7 @@ const billingPeriod = computed(() => new Intl.DateTimeFormat('de-DE', {
     </header>
 
     <p class="issue-date">
-      {{ invoice.business.issueLocation }}, den {{ invoice.status === 'draft' ? '—' : invoice.issueDate.split('-').reverse().join('.') }}
+      {{ invoice.business.issueLocation }}, den {{ issueDate }}
     </p>
     <h1>Rechnung für {{ billingPeriod }}</h1>
     <p>Sehr geehrte Damen und Herren,</p>

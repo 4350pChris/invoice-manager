@@ -93,8 +93,12 @@ async function finalizeInvoice() {
             :disabled="hasUnsavedChanges || isFinalizing"
           />
           <template #body>
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto space-y-4">
               <InvoicesDocument
+                :invoice="invoice"
+                class="mx-auto"
+              />
+              <InvoicesWorkReport
                 :invoice="invoice"
                 class="mx-auto"
               />
