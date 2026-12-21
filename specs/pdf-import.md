@@ -17,7 +17,7 @@ Source: [Junico payment and invoicing help](https://www.junico.de/hilfe/freelanc
 3. Identify the document format. Use a parser for the existing direct invoice layout, Junico client invoices or Junico Community Fee invoices.
 4. Populate the financial data, dates, invoice number and parties where available.
 5. Show all uploaded documents, extracted fields and validation errors in one review view. Allow the user to inspect the original PDF, correct values and complete missing fields.
-6. Validate amounts and detect duplicates. Allow individual approval or approval of all valid documents in one action. Keep invalid documents available for correction. Save only approved data and the original PDFs to MongoDB/GridFS. A failure during bulk approval must leave the result of each document available for review and safe retry.
+6. Validate amounts and detect duplicates. Allow individual approval or approval of all valid documents in one action. Keep invalid documents available for correction. Save only approved data to SQLite and store the original PDFs. A failure during bulk approval must leave the result of each document available for review and safe retry.
 
 Use the same import service for historical direct invoices and Junico documents. Preserve manual data entry for documents the parser cannot read. Evaluate PDF.js (`pdfjs-dist`) for text extraction after reviewing representative PDFs. Evaluate OCR only if the documents contain scanned images.
 

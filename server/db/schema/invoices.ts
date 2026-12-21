@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm'
+import { relations, sql } from 'drizzle-orm'
 import { check, foreignKey, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import type { Business } from '#shared/schemas/business'
 import { invoiceStatuses, type Invoice } from '#shared/schemas/invoices'
@@ -60,3 +60,22 @@ export const invoiceTimeEntries = sqliteTable('invoice_time_entries', {
     foreignColumns: [invoiceRows.invoiceId, invoiceRows.projectId]
   }).onDelete('cascade')
 ])
+
+export const invoiceRelations = relations(invoices, ({ many }) => ({
+  rows: many(invoiceRows)
+}))
+
+export const invoiceRowRelations = relations(invoiceRows, ({ one, many }) => ({
+  invoice: one(invoices, {
+    fields: [invoiceRows.invoiceId],
+    references: [invoices.id]
+  }),
+  timeEntries: many(invoiceTimeEntries)
+}))
+
+export const invoiceTimeEntryRelations = relations(invoiceTimeEntries, ({ one }) => ({
+  row: one(invoiceRows, {
+    fields: [invoiceTimeEntries.invoiceId, invoiceTimeEntries.projectId],
+    references: [invoiceRows.invoiceId, invoiceRows.projectId]
+  })
+}))

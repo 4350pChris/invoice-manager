@@ -75,8 +75,8 @@ export const invoiceSchema = z.discriminatedUnion('status', [
   issuedInvoiceSchema.extend({ status: z.literal('paid'), paymentDate: z.iso.date() })
 ])
 
-export const invoiceDocumentSchema = invoiceSchema.and(z.object({ _id: z.string() }))
+export const invoiceRecordSchema = invoiceSchema.and(z.object({ id: z.uuid() }))
 
 export type ProjectRow = z.infer<typeof projectRowSchema>
 export type Invoice = z.infer<typeof invoiceSchema>
-export type InvoiceDocument = z.infer<typeof invoiceDocumentSchema>
+export type InvoiceRecord = z.infer<typeof invoiceRecordSchema>

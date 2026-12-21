@@ -1,3 +1,3 @@
-import { invoices } from '#server/modules/invoices/models'
+import { getInvoices } from '#server/modules/invoices/queries'
 
-export default defineEventHandler(() => invoices.all())
+export default defineEventHandler(() => getInvoices())
