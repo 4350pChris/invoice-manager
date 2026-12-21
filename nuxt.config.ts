@@ -50,6 +50,14 @@ export default defineNuxtConfig({
       baseUrl: '',
       apiToken: '',
       organizationId: ''
+    },
+    smtp: {
+      host: '',
+      port: 587,
+      secure: false,
+      user: '',
+      pass: '',
+      from: ''
     }
   },
 
