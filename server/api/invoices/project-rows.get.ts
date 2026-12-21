@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { getSolidtimeTimeEntries } from '#server/integrations/solidtime/client'
+import { getSolidtimeProjects, getSolidtimeTasks, getSolidtimeTimeEntries } from '#server/integrations/solidtime/client'
+import { groupProjectRows } from '#server/modules/invoices/project-rows'
 import { clients } from '#server/modules/settings/models'
 
 const querySchema = z.object({
@@ -20,5 +21,11 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, message: 'Client does not use Solidtime billing' })
   }
 
-  return getSolidtimeTimeEntries(client.solidtimeClientId, year, month)
+  const [entries, projects, tasks] = await Promise.all([
+    getSolidtimeTimeEntries(client.solidtimeClientId, year, month),
+    getSolidtimeProjects(),
+    getSolidtimeTasks()
+  ])
+
+  return groupProjectRows(entries, projects, tasks)
 })

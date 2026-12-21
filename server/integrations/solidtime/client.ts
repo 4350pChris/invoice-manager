@@ -34,23 +34,28 @@ export async function getSolidtimeClients(): Promise<SolidtimeClient[]> {
 
 export async function getSolidtimeProjects(): Promise<SolidtimeProject[]> {
   const solidtime = createSolidtimeClient()
-
-  const response = await solidtime('/projects', {
+  const getPage = (page: number) => solidtime('/projects', {
+    params: { page },
     schema: solidtimeProjectsResponseSchema
   })
 
-  return response.data
+  const firstPage = await getPage(1)
+  const remainingPages = await Promise.all(Array.from({ length: firstPage.meta.last_page - 1 }, (_, index) => getPage(index + 2)))
+
+  return [firstPage, ...remainingPages].flatMap(page => page.data)
 }
 
-export async function getSolidtimeTasks(page = 1): Promise<SolidtimeTask[]> {
+export async function getSolidtimeTasks(): Promise<SolidtimeTask[]> {
   const solidtime = createSolidtimeClient()
-
-  const response = await solidtime('/tasks', {
+  const getPage = (page: number) => solidtime('/tasks', {
     params: { page },
     schema: solidtimeTasksResponseSchema
   })
 
-  return response.data
+  const firstPage = await getPage(1)
+  const remainingPages = await Promise.all(Array.from({ length: firstPage.meta.last_page - 1 }, (_, index) => getPage(index + 2)))
+
+  return [firstPage, ...remainingPages].flatMap(page => page.data)
 }
 
 async function getSolidtimeTimeEntriesPage(clientId: string, start: string, end: string, limit: number, offset: number) {
