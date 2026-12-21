@@ -45,10 +45,9 @@ server/modules/invoices/   Invoice workflow and calculations
 server/modules/imports/    Historical PDF import and review
 server/modules/dashboard/  Financial reporting
 server/integrations/       Solidtime and email clients
-server/db/                 Drizzle migrations
+server/db/                 Drizzle table definitions and migrations
 server/templates/          Invoice template and PDF generation
-shared/schemas/            Shared database and validation schemas
-shared/db/                 Database schema helpers
+shared/schemas/            Shared Zod validation schemas and types
 test/                      Tests
 compose.yaml               Application deployment
 ```
@@ -59,7 +58,7 @@ Use the invoice and work report templates for the web preview and PDF generation
 
 Initial tables cover invoices, clients, business settings, project rows, time entries and yearly counters. Add expense documents and import review records in milestone 2. Decide PDF document storage before implementing document generation. Store durations as integer seconds. Use decimal arithmetic for financial calculations and an exact representation for persisted amounts.
 
-Use Drizzle schemas and migrations managed by NuxtHub. Keep Zod for application validation. API handlers can use Drizzle directly for simple operations. Add domain services for business logic. Business and client data use Drizzle directly in the API handlers. Migrate the remaining MongoDB invoice operations to Drizzle.
+Use server-only Drizzle schemas and migrations managed by NuxtHub. Keep shared Zod schemas for application validation. API handlers can use Drizzle directly for simple operations. Add domain services for business logic. Business and client data use Drizzle directly in the API handlers. Migrate the remaining MongoDB invoice operations to Drizzle.
 
 Each invoice stores the settings and source data used to produce it and links to the application client. Clients have an independent ID and billing source. Solidtime-billed clients have an explicit Solidtime client ID mapping, one configurable hourly rate and VAT rate for all project rows. PDF-billed client data and tax treatment come from imported documents. Preserve the source of each invoice separately from the client's current billing source. Store the invoice and its detailed work report as one generated PDF linked to the invoice. Preserve the individual time entries and task names used for both sections. Record document generation and email delivery results so that retries can continue from a known state.
 

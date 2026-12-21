@@ -1,6 +1,7 @@
 import { db } from '@nuxthub/db'
 import { z } from 'zod'
-import { clients, clientSchema, clientRecordSchema } from '#shared/schemas/clients'
+import { clients } from '#server/db/schema/clients'
+import { clientSchema, clientRecordSchema } from '#shared/schemas/clients'
 
 export default defineEventHandler(async (event) => {
   const { id } = await getValidatedRouterParams(event, z.object({ id: z.uuid() }).parse)

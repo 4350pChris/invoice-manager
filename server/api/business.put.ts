@@ -1,5 +1,6 @@
 import { db } from '@nuxthub/db'
-import { business, businessSchema } from '#shared/schemas/business'
+import { business } from '#server/db/schema/business'
+import { businessSchema } from '#shared/schemas/business'
 
 export default defineEventHandler(async (event) => {
   const settings = await readValidatedBody(event, businessSchema.parse)

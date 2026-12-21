@@ -5,13 +5,16 @@ import { solidtimeBilledClientSchema } from './clients'
 const amountCents = z.int().nonnegative()
 const durationSeconds = z.int().nonnegative()
 
-export const invoiceSelectionSchema = z.object({
-  clientId: z.uuid(),
+const billingPeriodSchema = z.object({
   year: z.int().min(1000).max(9998),
   month: z.int().min(1).max(12)
 })
 
-const reportTimeEntrySchema = z.object({
+export const invoiceSelectionSchema = billingPeriodSchema.extend({
+  clientId: z.uuid()
+})
+
+const timeEntrySchema = z.object({
   id: z.uuid(),
   start: z.iso.datetime(),
   end: z.iso.datetime(),
@@ -26,43 +29,44 @@ export const projectRowSchema = z.object({
   projectName: z.string().nonempty(),
   durationSeconds,
   durationMinutes: z.int().nonnegative(),
-  timeEntries: z.array(reportTimeEntrySchema),
   description: z.string(),
-  netAmountCents: amountCents
+  netAmountCents: amountCents,
+  timeEntries: z.array(timeEntrySchema)
+})
+
+const clientSnapshotSchema = solidtimeBilledClientSchema.pick({
+  name: true,
+  address: true,
+  solidtimeClientId: true,
+  invoiceRecipientEmail: true
 })
 
 const invoiceDetailsSchema = z.object({
   source: z.literal('solidtime'),
-  clientId: z.uuid(),
+  clientId: invoiceSelectionSchema.shape.clientId,
   business: businessSchema,
-  client: solidtimeBilledClientSchema.pick({
-    name: true,
-    address: true,
-    solidtimeClientId: true,
-    invoiceRecipientEmail: true
-  }),
-  billingPeriod: z.object({
-    year: z.int().min(1000).max(9998),
-    month: z.int().min(1).max(12)
-  }),
-  rows: z.array(projectRowSchema),
+  client: clientSnapshotSchema,
   currency: z.literal('EUR'),
   hourlyRateCents: solidtimeBilledClientSchema.shape.hourlyRateCents,
   vatRateBasisPoints: solidtimeBilledClientSchema.shape.vatRateBasisPoints,
   netAmountCents: amountCents,
   vatAmountCents: amountCents,
-  grossAmountCents: amountCents
+  grossAmountCents: amountCents,
+  billingPeriod: billingPeriodSchema,
+  rows: z.array(projectRowSchema)
 })
+
+export const invoiceStatuses = ['draft', 'finalized', 'sent', 'paid', 'cancelled'] as const
 
 const draftInvoiceSchema = invoiceDetailsSchema.extend({
   status: z.literal('draft')
 })
 
 const issuedInvoiceSchema = invoiceDetailsSchema.extend({
-  status: z.enum(['finalized', 'sent', 'cancelled']),
   number: z.string().regex(/^[1-9]\d*\/\d{4}$/),
   issueDate: z.iso.date(),
-  paymentDueDate: z.iso.date()
+  paymentDueDate: z.iso.date(),
+  status: z.enum(['finalized', 'sent', 'cancelled'])
 })
 
 export const invoiceSchema = z.discriminatedUnion('status', [
