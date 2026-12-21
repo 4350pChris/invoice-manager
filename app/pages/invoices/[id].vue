@@ -6,9 +6,12 @@ const { id } = useRoute().params
 const { data: invoice, error } = await useFetch(`/api/invoices/${id}`)
 const toast = useToast()
 const savingProjectId = ref<string>()
+const isFinalizing = ref(false)
 const descriptions = ref<Record<string, string>>(
   Object.fromEntries(invoice.value?.rows.map(row => [row.projectId, row.description]) ?? [])
 )
+
+const hasUnsavedChanges = computed(() => invoice.value?.rows.some(row => descriptions.value[row.projectId] !== row.description) ?? false)
 
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR' })
 const formatAmount = (cents: number) => currency.format(cents / 100)
@@ -42,6 +45,18 @@ async function saveDescription(projectId: string) {
     savingProjectId.value = undefined
   }
 }
+
+async function finalizeInvoice() {
+  isFinalizing.value = true
+  try {
+    invoice.value = await $fetch(`/api/invoices/${id}/finalize`, { method: 'POST' })
+    toast.add({ title: 'Invoice finalized', color: 'success' })
+  } catch {
+    toast.add({ title: 'Could not finalize invoice', color: 'error' })
+  } finally {
+    isFinalizing.value = false
+  }
+}
 </script>
 
 <template>
@@ -65,7 +80,22 @@ async function saveDescription(projectId: string) {
           {{ invoice.status === 'draft' ? 'Draft invoice' : `Invoice ${invoice.number}` }}
         </h1>
         <InvoicesStatusBadge :status="invoice.status" />
+        <UButton
+          v-if="invoice.status === 'draft'"
+          label="Finalize invoice"
+          class="ml-auto"
+          :loading="isFinalizing"
+          :disabled="savingProjectId !== undefined || hasUnsavedChanges"
+          @click="finalizeInvoice"
+        />
       </div>
+
+      <p
+        v-if="invoice.status === 'draft' && hasUnsavedChanges"
+        class="text-sm text-muted"
+      >
+        Save activity changes before finalizing.
+      </p>
 
       <div class="grid gap-6 md:grid-cols-2">
         <UCard>
@@ -128,14 +158,14 @@ async function saveDescription(projectId: string) {
               <UTextarea
                 v-model="descriptions[row.original.projectId]"
                 :aria-label="`Activity for ${row.original.projectName}`"
-                :disabled="savingProjectId === row.original.projectId"
+                :disabled="isFinalizing || savingProjectId === row.original.projectId"
                 class="w-full"
               />
               <UButton
                 label="Save"
                 size="sm"
                 :loading="savingProjectId === row.original.projectId"
-                :disabled="savingProjectId !== undefined"
+                :disabled="isFinalizing || savingProjectId !== undefined"
                 @click="saveDescription(row.original.projectId)"
               />
             </div>
