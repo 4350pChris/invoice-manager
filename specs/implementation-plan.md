@@ -46,7 +46,8 @@ server/modules/imports/    Historical PDF import and review
 server/modules/dashboard/  Financial reporting
 server/integrations/       Solidtime and email clients
 server/db/                 Drizzle table definitions and migrations
-server/templates/          Invoice template and PDF generation
+app/components/invoices/   Invoice UI and printable Vue document templates
+server/templates/          PDF generation
 shared/schemas/            Shared Zod validation schemas and types
 test/                      Tests
 compose.yaml               Application deployment
@@ -70,7 +71,7 @@ Confirmed statuses: Draft, Finalized, Sent, Paid, Cancelled. Follow the [invoice
 
 The user has a self-hosted Solidtime instance. Configure the API base URL (including `/api`), access token and organization ID through private Nuxt runtime configuration (`NUXT_SOLIDTIME_BASE_URL`, `NUXT_SOLIDTIME_API_TOKEN`, `NUXT_SOLIDTIME_ORGANIZATION_ID`). Use an explicit client ID mapping stored in each Solidtime-billed application's client record. Retrieve Solidtime clients for the client settings selector. Pass the selected client's mapped ID to time-entry requests.
 
-Progress: API authentication, project and task lookup, and monthly billable time-entry import are verified against the live instance. The October time entries match the reference report duration. NuxtHub and SQLite are configured. Business data, clients and invoice persistence use SQLite. Monthly time-entry retrieval uses the stored Solidtime client mapping. Invoice drafts can be created, edited and finalized through the API. Finalization assigns the issue date, payment due date and next yearly invoice number in one transaction. Manual counter configuration and PDF generation are pending.
+Progress: API authentication, project and task lookup, and monthly billable time-entry import are verified against the live instance. The October time entries match the reference report duration. NuxtHub and SQLite are configured. Business data, clients and invoice persistence use SQLite. Monthly time-entry retrieval uses the stored Solidtime client mapping. Invoice drafts can be created, edited and finalized through the API. Finalization assigns the issue date, payment due date and next yearly invoice number in one transaction. The reusable German invoice template has been implemented and verified with A4 prints of the reference layout and a longer invoice. Manual counter configuration and PDF generation integration are pending.
 
 Verify access to the REST API, project and task data, and time entries. Generate the work report from the same saved time entries used for invoice calculations. Assign time entries to their start month and use their full recorded duration. Validate API responses and handle pagination and partial failures.
 
