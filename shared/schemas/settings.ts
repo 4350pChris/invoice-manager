@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-const requiredText = z.string().trim().min(1)
+const requiredText = z.string().trim().nonempty()
 
 const addressSchema = z.object({
   street: requiredText,
