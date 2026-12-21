@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import type { ClientRecord } from '#shared/schemas/clients'
 import { invoiceSelectionSchema, type InvoiceSelection } from '~~/shared/schemas/invoices'
 import { today, getLocalTimeZone } from '@internationalized/date'
 
-const { data: clients, status } = useFetch('/api/clients')
+const { clients } = defineProps<{
+  clients: ClientRecord[] | undefined
+}>()
 const emit = defineEmits<{
   submit: [selection: InvoiceSelection]
 }>()
@@ -13,10 +16,6 @@ const state = shallowRef<Partial<InvoiceSelection>>({
   year: pastMonth.year,
   month: pastMonth.month,
   clientId: undefined
-})
-
-const clientsWithSolidtimeBillingSource = computed(() => {
-  return clients?.value?.filter(c => c.billingSource === 'solidtime') || []
 })
 </script>
 
@@ -41,8 +40,7 @@ const clientsWithSolidtimeBillingSource = computed(() => {
         >
           <USelect
             v-model="state.clientId"
-            :loading="status === 'pending'"
-            :items="clientsWithSolidtimeBillingSource?.map((c) => ({ label: c.name, value: c.id })) || []"
+            :items="clients?.map((c) => ({ label: c.name, value: c.id })) || []"
             placeholder="Select Client"
           />
         </UFormField>

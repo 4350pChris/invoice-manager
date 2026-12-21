@@ -1,5 +1,8 @@
 <script setup lang="ts">
-const { data, status } = await useFetch('/api/invoices')
+const [{ data: invoices, status: invoicesStatus }, { data: clients }] = await Promise.all([
+  useFetch('/api/invoices'),
+  useFetch('/api/clients')
+])
 </script>
 
 <template>
@@ -8,16 +11,18 @@ const { data, status } = await useFetch('/api/invoices')
       <h1 class="text-3xl font-semibold mb-6">
         Invoices
       </h1>
-      <InvoicesCreationModal />
+      <InvoicesCreationModal
+        :clients="clients"
+      />
     </div>
     <ULazyAlert
-      v-if="status === 'error' || !data"
+      v-if="invoicesStatus === 'error' || !invoices"
       color="error"
       title="Could not load invoices"
     />
     <InvoicesTable
       v-else
-      :invoices="data"
+      :invoices="invoices"
     />
   </UContainer>
 </template>

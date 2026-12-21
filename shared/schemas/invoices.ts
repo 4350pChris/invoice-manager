@@ -85,7 +85,7 @@ export const invoiceSchema = z.discriminatedUnion('status', [
 
 export const invoiceRecordSchema = invoiceSchema.and(z.object({ id: z.int().positive() }))
 
-export type InvoiceStatus = z.infer<typeof invoiceStatuses[number]>
+export type InvoiceStatus = typeof invoiceStatuses[number]
 export type InvoiceSelection = z.infer<typeof invoiceSelectionSchema>
 export type ProjectRow = z.infer<typeof projectRowSchema>
 export type Invoice = z.infer<typeof invoiceSchema>
