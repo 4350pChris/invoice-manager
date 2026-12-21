@@ -3,6 +3,11 @@ import { check, foreignKey, integer, primaryKey, sqliteTable, text } from 'drizz
 import { invoiceSources, invoiceStatuses, type Invoice } from '#shared/schemas/invoices'
 import { clients } from './clients'
 
+export const invoiceCounters = sqliteTable('invoice_counters', {
+  year: integer().primaryKey(),
+  lastSequence: integer().notNull()
+})
+
 export const invoices = sqliteTable('invoices', {
   id: integer().primaryKey({ autoIncrement: true }),
   source: text({ enum: invoiceSources }).notNull(),

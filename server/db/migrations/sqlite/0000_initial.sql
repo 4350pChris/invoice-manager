@@ -97,3 +97,8 @@ CREATE TABLE `invoices` (
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `invoices_number_unique` ON `invoices` (`number`);
+--> statement-breakpoint
+CREATE TABLE `invoice_counters` (
+	`year` integer PRIMARY KEY NOT NULL,
+	`lastSequence` integer NOT NULL
+);
