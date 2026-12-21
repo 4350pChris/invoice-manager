@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { getSolidtimeProjects, getSolidtimeTasks, getSolidtimeTimeEntries } from '#server/integrations/solidtime/client'
+import { calculateInvoice } from '#server/modules/invoices/calculations'
 import { groupProjectRows } from '#server/modules/invoices/project-rows'
 import { clients } from '#server/modules/settings/models'
 
@@ -27,5 +28,7 @@ export default defineEventHandler(async (event) => {
     getSolidtimeTasks()
   ])
 
-  return groupProjectRows(entries, projects, tasks)
+  const rows = groupProjectRows(entries, projects, tasks)
+
+  return calculateInvoice(rows, client.hourlyRateCents, client.vatRateBasisPoints)
 })

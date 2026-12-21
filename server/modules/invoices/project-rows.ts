@@ -25,12 +25,16 @@ export function groupProjectRows(entries: SolidtimeTimeEntry[], projects: Solidt
 
     const durationSeconds = projectEntries.reduce((total, entry) => total + entry.duration, 0)
 
+    const sourceActivities = Array.from(activities, ([name, durationSeconds]) => ({ name, durationSeconds }))
+      .sort((a, b) => b.durationSeconds - a.durationSeconds)
+
     return {
       projectId: project.id,
       projectName: project.name,
       durationSeconds,
       durationMinutes: Math.round(durationSeconds / 60),
-      description: Array.from(activities).sort((a, b) => b[1] - a[1]).map(([name]) => name).join(', ')
+      sourceActivities,
+      description: sourceActivities.map(activity => activity.name).join(', ')
     }
   })
 }
