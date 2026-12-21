@@ -11,34 +11,14 @@ useHead({
   }
 })
 
-const title = 'Nuxt Starter Template'
-const description = 'A clean slate for your next Nuxt app. Everything you need to start, nothing you\'ll delete. Nuxt UI, Tailwind CSS, TypeScript and ESLint, configured and ready to go.'
-
-useSeoMeta({
-  title,
-  description,
-  ogTitle: title,
-  ogDescription: description,
-  ogImage: 'https://ui.nuxt.com/assets/templates/nuxt/starter-light.png',
-  twitterCard: 'summary_large_image'
-})
-
 const links = [{
   label: 'Settings',
   to: '/settings'
 }, {
-  label: 'Docs',
-  to: 'https://ui.nuxt.com/docs/getting-started',
-  target: '_blank' as const
-}, {
-  label: 'Components',
-  to: 'https://ui.nuxt.com/docs/components',
-  target: '_blank' as const
-}, {
-  label: 'Templates',
-  to: 'https://ui.nuxt.com/templates',
-  target: '_blank' as const
-}]
+  label: 'Invoices',
+  to: '/invoices'
+}
+]
 </script>
 
 <template>
@@ -52,8 +32,6 @@ const links = [{
           >
             <AppLogo class="w-auto h-6 shrink-0" />
           </NuxtLink>
-
-          <TemplateMenu />
         </template>
 
         <template #right>
@@ -62,7 +40,6 @@ const links = [{
             :key="link.label"
             :to="link.to"
             :label="link.label"
-            :target="link.target"
             color="neutral"
             variant="ghost"
             class="hidden lg:inline-flex font-medium text-muted hover:text-highlighted"
@@ -94,32 +71,9 @@ const links = [{
         </template>
       </UHeader>
 
-      <UMain class="flex-1 flex items-center min-h-0">
+      <UMain class="flex-1 flex items-start min-h-0">
         <NuxtPage />
       </UMain>
-
-      <UFooter :ui="{ root: 'border-t border-muted', container: 'py-4 lg:py-4' }">
-        <template #left>
-          <p class="text-[13px] text-dimmed">
-            Get started by editing
-            <code class="font-mono text-xs text-toned">app/pages/index.vue</code>
-          </p>
-        </template>
-
-        <template #right>
-          <p class="hidden lg:block text-[13px] text-dimmed">
-            Built with
-            <NuxtLink
-              to="https://ui.nuxt.com"
-              target="_blank"
-              class="font-medium text-toned"
-            >
-              Nuxt UI
-            </NuxtLink>
-            · © {{ new Date().getFullYear() }}
-          </p>
-        </template>
-      </UFooter>
     </div>
   </UApp>
 </template>
