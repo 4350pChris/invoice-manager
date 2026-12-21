@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Address } from '#shared/schemas/settings'
+import type { Address } from '#shared/schemas/address'
 
 const address = defineModel<Address>({ default: () => ({ street: '', postalCode: '', city: '', country: '' }) })
 

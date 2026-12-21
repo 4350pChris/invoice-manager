@@ -1,15 +1,16 @@
 import { invoiceDocumentSchema, type InvoiceDocument } from '#shared/schemas/invoices'
 import { getDatabase } from '#server/database/client'
 import { getSolidtimeProjects, getSolidtimeTasks, getSolidtimeTimeEntries } from '#server/integrations/solidtime/client'
-import { businessSettings, clients } from '#server/modules/settings/models'
+import { business } from '#server/modules/business/model'
+import { clients } from '#server/modules/clients/model'
 import { calculateInvoice } from './calculations'
 import { invoices } from './models'
 import { groupProjectRows } from './project-rows'
 
 export async function createInvoiceDraft(clientId: string, year: number, month: number) {
-  const business = await businessSettings.findById('business')
+  const businessDetails = await business.findById('business')
 
-  if (!business) {
+  if (!businessDetails) {
     throw createError({ statusCode: 400, message: 'Business settings are missing' })
   }
 
@@ -36,7 +37,7 @@ export async function createInvoiceDraft(clientId: string, year: number, month: 
     source: 'solidtime',
     status: 'draft',
     clientId,
-    business,
+    business: businessDetails,
     client,
     billingPeriod: { year, month },
     currency: 'EUR',

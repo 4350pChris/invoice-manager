@@ -1,5 +1,5 @@
-import { clientSchema } from '#shared/schemas/settings'
-import { clients } from '#server/modules/settings/models'
+import { clientSchema } from '#shared/schemas/clients'
+import { clients } from '#server/modules/clients/model'
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')

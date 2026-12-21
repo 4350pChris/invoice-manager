@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   modules: [
@@ -6,7 +8,8 @@ export default defineNuxtConfig({
     '@norbiros/nuxt-auto-form',
     '@nuxt/hints',
     '@nuxt/test-utils/module',
-    '@vueuse/nuxt/module'
+    '@vueuse/nuxt/module',
+    '@nuxthub/core'
   ],
 
   devtools: {
@@ -41,6 +44,23 @@ export default defineNuxtConfig({
   },
 
   compatibilityDate: '2026-06-30',
+
+  hub: {
+    db: {
+      dialect: 'sqlite',
+      driver: 'libsql',
+      applyMigrationsDuringBuild: false
+    }
+  },
+
+  hooks: {
+    'hub:db:schema:extend': ({ paths }) => {
+      paths.push(
+        fileURLToPath(new URL('./shared/schemas/business.ts', import.meta.url)),
+        fileURLToPath(new URL('./shared/schemas/clients.ts', import.meta.url))
+      )
+    }
+  },
 
   eslint: {
     config: {

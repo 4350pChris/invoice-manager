@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { businessSettingsSchema, solidtimeBilledClientSchema } from './settings'
+import { businessSchema } from './business'
+import { solidtimeBilledClientSchema } from './clients'
 
 const amountCents = z.int().nonnegative()
 const durationSeconds = z.int().nonnegative()
@@ -33,7 +34,7 @@ export const projectRowSchema = z.object({
 const invoiceDetailsSchema = z.object({
   source: z.literal('solidtime'),
   clientId: z.uuid(),
-  business: businessSettingsSchema,
+  business: businessSchema,
   client: solidtimeBilledClientSchema.pick({
     name: true,
     address: true,

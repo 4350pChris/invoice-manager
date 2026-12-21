@@ -3,7 +3,7 @@ import {
   type Client,
   clientSchema,
   solidtimeBilledClientSchema
-} from '#shared/schemas/settings'
+} from '#shared/schemas/clients'
 import type { FormSubmitEvent } from '@nuxt/ui'
 import type { SolidtimeClient } from '~~/server/integrations/solidtime/schemas'
 
@@ -72,7 +72,7 @@ function submit(event: FormSubmitEvent<Client>) {
     </UFormField>
 
     <UFormField name="address">
-      <SettingsAddressInput v-model="state.address" />
+      <AddressInput v-model="state.address" />
     </UFormField>
 
     <template v-if="state.billingSource === 'solidtime'">
@@ -106,7 +106,7 @@ function submit(event: FormSubmitEvent<Client>) {
         name="hourlyRateCents"
         label="Hourly rate (€)"
       >
-        <SettingsScaledIntegerInput
+        <ScaledIntegerInput
           v-model="state.hourlyRateCents"
           :schema="solidtimeBilledClientSchema.shape.hourlyRateCents"
         />
@@ -115,7 +115,7 @@ function submit(event: FormSubmitEvent<Client>) {
         name="vatRateBasisPoints"
         label="VAT rate (%)"
       >
-        <SettingsScaledIntegerInput
+        <ScaledIntegerInput
           v-model="state.vatRateBasisPoints"
           :schema="solidtimeBilledClientSchema.shape.vatRateBasisPoints"
         />

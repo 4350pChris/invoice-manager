@@ -8,14 +8,14 @@ The repository already uses Nuxt 4, Vue 3, Nuxt UI 4, TypeScript, pnpm and Vites
 
 ## Confirmed deployment model
 
-- During development, run Nuxt locally on macOS and MongoDB with Docker Compose.
-- For deployment, use Docker Compose to run the complete application, including Nuxt and MongoDB.
+- During development, run Nuxt locally on macOS with a local SQLite database.
+- For deployment, use Docker Compose to run Nuxt with a persistent SQLite database file.
 - Include the Chromium runtime required for PDF generation in the application container. Use the same invoice template in both environments.
 - Use persistent database storage and configuration supplied through environment variables in both environments.
 - Deploy the application on the existing private Tailscale network, using the Solidtime deployment in `../infra-repo/solidtime/docker-compose.yml` as the reference. The existing Tailscale Traefik service discovers containers with the `tailscale=true` label on the external `tailscale-traefik_tailscale` Docker network and serves them over HTTPS.
-- Connect the application to that external network and its private database network. Keep MongoDB on the private database network during deployment. Do not publish application or database ports to the public internet.
+- Connect the application to that external network. Store the SQLite database in a persistent volume. Do not publish application ports to the public internet.
 - The first release is a single-user application with no built-in authentication or user management. Access is restricted by the existing Tailscale deployment.
-- Database and document backups are managed outside the application. The external backup process must include the MongoDB data and GridFS documents. The first release does not include backup or restore functions in the application or a backup service in Docker Compose.
+- Database and document backups are managed outside the application. The external backup process must include a consistent SQLite database backup and all stored PDF documents. The first release does not include backup or restore functions in the application or a backup service in Docker Compose.
 
 ## Proposed architecture and libraries
 
@@ -23,8 +23,8 @@ Use one Nuxt application with a Nitro backend. Keep business logic in backend mo
 
 | Function | Proposed technology |
 |---|---|
-| Database | MongoDB with Docker Compose |
-| Database access | Official `mongodb` driver |
+| Database | SQLite with NuxtHub |
+| Database access | Drizzle ORM through NuxtHub with libSQL |
 | Validation | Zod |
 | External HTTP client | `up-fetch` with Zod response schemas |
 | Date and period calculations | `date-fns` and `@date-fns/tz` |
@@ -33,7 +33,7 @@ Use one Nuxt application with a Nitro backend. Keep business logic in backend mo
 | PDF generation | Playwright |
 | PDF text extraction | `pdfjs-dist` (verify against the four samples) |
 | Email | Nodemailer with configurable SMTP settings |
-| Document storage | MongoDB GridFS |
+| Document storage | Decide between SQLite BLOB storage and file storage |
 | Tests | Existing Vitest setup |
 
 Proposed boundaries:
@@ -44,22 +44,24 @@ server/api/                API handlers
 server/modules/invoices/   Invoice workflow and calculations
 server/modules/imports/    Historical PDF import and review
 server/modules/dashboard/  Financial reporting
-server/modules/settings/   Business and client settings
+server/modules/business/   Business data
+server/modules/clients/    Clients and billing sources
 server/integrations/       Solidtime and email clients
-server/database/           MongoDB access and repositories
+server/db/                 Drizzle migrations
 server/templates/          Invoice template and PDF generation
-shared/                    Shared types and validation schemas
+shared/schemas/            Shared database and validation schemas
+shared/db/                 Database schema helpers
 test/                      Tests
-compose.yaml               MongoDB deployment
+compose.yaml               Application deployment
 ```
 
 Use the invoice and work report templates for the web preview and PDF generation. Render both sections in one PDF. Keep Solidtime integration, PDF generation and email delivery independent of the invoice calculation logic. Plan a PDF import module for historical invoices and Junico documents, as described in [PDF import](pdf-import.md).
 
 ## Persistence
 
-Initial collections: `invoices`, `clients`, `settings`, `counters`. Add expense documents and import review records in milestone 2. Store PDF documents in MongoDB GridFS. Store durations as integer seconds. Use decimal arithmetic for financial calculations and an exact representation for persisted amounts.
+Initial tables cover invoices, clients, business settings, project rows, time entries and yearly counters. Add expense documents and import review records in milestone 2. Decide PDF document storage before implementing document generation. Store durations as integer seconds. Use decimal arithmetic for financial calculations and an exact representation for persisted amounts.
 
-Use a small `defineModel` factory to associate Zod schemas with MongoDB collections and share basic data access and validation. API handlers can call models directly for simple operations. Add domain services or repositories when specific operations require business logic or specialized database queries.
+Use Drizzle schemas and migrations managed by NuxtHub. Keep Zod for application validation. API handlers can use Drizzle directly for simple operations. Add domain services for business logic. Migrate the current MongoDB settings and invoice operations in small steps.
 
 Each invoice stores the settings and source data used to produce it and links to the application client. Clients have an independent ID and billing source. Solidtime-billed clients have an explicit Solidtime client ID mapping, one configurable hourly rate and VAT rate for all project rows. PDF-billed client data and tax treatment come from imported documents. Preserve the source of each invoice separately from the client's current billing source. Store the invoice and its detailed work report as one generated PDF linked to the invoice. Preserve the individual time entries and task names used for both sections. Record document generation and email delivery results so that retries can continue from a known state.
 
@@ -71,7 +73,7 @@ Confirmed statuses: Draft, Finalized, Sent, Paid, Cancelled. Follow the [invoice
 
 The user has a self-hosted Solidtime instance. Configure the API base URL (including `/api`), access token and organization ID through private Nuxt runtime configuration (`NUXT_SOLIDTIME_BASE_URL`, `NUXT_SOLIDTIME_API_TOKEN`, `NUXT_SOLIDTIME_ORGANIZATION_ID`). Use an explicit client ID mapping stored in each Solidtime-billed application's client record. Retrieve Solidtime clients for the client settings selector. Pass the selected client's mapped ID to time-entry requests.
 
-Progress: API authentication, project and task lookup, and monthly billable time-entry import are verified against the live instance. The October time entries match the reference report duration. Local MongoDB is running and authenticated on port 27017. Business and client settings are available, and monthly time-entry retrieval uses the stored Solidtime client mapping.
+Progress: API authentication, project and task lookup, and monthly billable time-entry import are verified against the live instance. The October time entries match the reference report duration. Business and client settings are available, and monthly time-entry retrieval uses the stored Solidtime client mapping. NuxtHub and SQLite are configured. The existing MongoDB operations will be migrated to Drizzle.
 
 Verify access to the REST API, project and task data, and time entries. Generate the work report from the same saved time entries used for invoice calculations. Assign time entries to their start month and use their full recorded duration. Validate API responses and handle pagination and partial failures.
 
@@ -94,14 +96,14 @@ Use English for all application interface text. Generate invoices and email cont
 
 ## Implementation milestones
 
-The user approved the following order. Stages 1 and 2 are complete. Stage 3 is in progress. Complete and review each milestone before starting the next one.
+The user approved the following order. Stage 1 is complete. Stage 2 is being revised for SQLite, and stage 3 is in progress. Complete and review each milestone before starting the next one.
 
 ### Milestone 1 — Invoice automation
 
 | Stage | Work | Acceptance criteria |
 |---|---|---|
 | 1 | Verify Solidtime integration | Import Beispiel work for a selected month and verify the exact recorded durations. |
-| 2 | Persistence and settings | Start MongoDB with Docker Compose. Save and retrieve business and client settings, billing sources and explicit Solidtime client mappings. Verify that only Solidtime-billed clients can supply data for generated invoices. |
+| 2 | Persistence and settings | Configure SQLite and NuxtHub. Save and retrieve business and client settings, billing sources and explicit Solidtime client mappings. Verify that only Solidtime-billed clients can supply data for generated invoices. |
 | 3 | Invoice drafts | Import projects and tasks, edit activity descriptions, calculate amounts and save drafts. Verify number allocation and calendar boundaries. |
 | 4 | Invoice template | Generate an A4 PDF that preserves the October Pages layout. Verify the layout with the reference and with longer descriptions. |
 | 5 | Work report | Render the detailed work report from saved time entries after the invoice in a single PDF. Store the PDF and verify the page order and totals. |

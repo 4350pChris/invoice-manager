@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clientDocumentSchema, clientSchema } from '../../shared/schemas/settings'
+import { clientDocumentSchema, clientSchema } from '../../shared/schemas/clients'
 
 const details = {
   name: 'Example Client',

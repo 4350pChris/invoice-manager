@@ -1,21 +1,18 @@
 <script setup lang="ts">
-import { SettingsAddressInput } from '#components'
-import {
-  businessSettingsSchema,
-  type BusinessSettings,
-  type Client
-} from '#shared/schemas/settings'
+import { AddressInput } from '#components'
+import { businessSchema, type Business } from '#shared/schemas/business'
+import type { Client } from '#shared/schemas/clients'
 
 const [business, clients] = await Promise.all([
-  useFetch('/api/settings/business'),
-  useFetch('/api/settings/clients')
+  useFetch('/api/business'),
+  useFetch('/api/clients')
 ])
 const solidtimeClients = useLazyFetch('/api/solidtime/clients')
 
 const toast = useToast()
 const isCreatingClient = ref(false)
-const businessFormSchema = businessSettingsSchema.extend({
-  address: businessSettingsSchema.shape.address.meta({ title: null, input: { component: SettingsAddressInput } })
+const businessFormSchema = businessSchema.extend({
+  address: businessSchema.shape.address.meta({ title: null, input: { component: AddressInput } })
 })
 
 async function saveSettings(
@@ -29,9 +26,9 @@ async function saveSettings(
   }
 }
 
-async function saveBusinessSettings(settings: BusinessSettings) {
+async function saveBusiness(settings: Business) {
   await saveSettings(() =>
-    $fetch('/api/settings/business', {
+    $fetch('/api/business', {
       method: 'PUT',
       body: settings
     })
@@ -40,7 +37,7 @@ async function saveBusinessSettings(settings: BusinessSettings) {
 
 async function saveClient(id: string, settings: Client) {
   await saveSettings(async () => {
-    const { settings: updatedClient } = await $fetch(`/api/settings/clients/${id}`, {
+    const { settings: updatedClient } = await $fetch(`/api/clients/${id}`, {
       method: 'PUT',
       body: settings
     })
@@ -51,7 +48,7 @@ async function saveClient(id: string, settings: Client) {
 
 async function createClient(settings: Client) {
   try {
-    const client = await $fetch('/api/settings/clients', {
+    const client = await $fetch('/api/clients', {
       method: 'POST',
       body: settings
     })
@@ -96,7 +93,7 @@ async function createClient(settings: Client) {
           :config="{
             submit: { props: { label: 'Save settings' } }
           }"
-          @submit="saveBusinessSettings"
+          @submit="saveBusiness"
         />
       </UCard>
 
@@ -118,14 +115,14 @@ async function createClient(settings: Client) {
           title="No clients found"
           description="Add a client to manage their settings"
         />
-        <SettingsClientForm
+        <ClientsForm
           v-if="isCreatingClient"
           class="pb-4"
           :solidtime-clients="solidtimeClients.data.value ?? []"
           :solidtime-clients-status="solidtimeClients.status.value"
           @create="createClient"
         />
-        <SettingsClientForm
+        <ClientsForm
           v-for="client in clients.data.value ?? []"
           :key="client._id"
           :client="client"
