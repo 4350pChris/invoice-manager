@@ -1,13 +1,21 @@
-import { clientSchema } from '#shared/schemas/clients'
-import { clients } from '#server/modules/clients/model'
+import { db } from '@nuxthub/db'
+import { z } from 'zod'
+import { clients, clientSchema, clientRecordSchema } from '#shared/schemas/clients'
 
 export default defineEventHandler(async (event) => {
-  const id = getRouterParam(event, 'id')
-  if (!id) {
-    throw createError({ statusCode: 400, message: 'Missing client ID' })
+  const { id } = await getValidatedRouterParams(event, z.object({ id: z.uuid() }).parse)
+  const settings = await readValidatedBody(event, clientSchema.parse)
+  const values = {
+    solidtimeClientId: null,
+    invoiceRecipientEmail: null,
+    hourlyRateCents: null,
+    vatRateBasisPoints: null,
+    ...settings
   }
 
-  const settings = await readValidatedBody(event, clientSchema.parse)
+  const client = await db.insert(clients).values({ id, ...values })
+    .onConflictDoUpdate({ target: clients.id, set: values })
+    .returning().get()
 
-  return { settings: await clients.saveById(id, settings) }
+  return { settings: clientRecordSchema.parse(client) }
 })

@@ -44,8 +44,6 @@ server/api/                API handlers
 server/modules/invoices/   Invoice workflow and calculations
 server/modules/imports/    Historical PDF import and review
 server/modules/dashboard/  Financial reporting
-server/modules/business/   Business data
-server/modules/clients/    Clients and billing sources
 server/integrations/       Solidtime and email clients
 server/db/                 Drizzle migrations
 server/templates/          Invoice template and PDF generation
@@ -61,7 +59,7 @@ Use the invoice and work report templates for the web preview and PDF generation
 
 Initial tables cover invoices, clients, business settings, project rows, time entries and yearly counters. Add expense documents and import review records in milestone 2. Decide PDF document storage before implementing document generation. Store durations as integer seconds. Use decimal arithmetic for financial calculations and an exact representation for persisted amounts.
 
-Use Drizzle schemas and migrations managed by NuxtHub. Keep Zod for application validation. API handlers can use Drizzle directly for simple operations. Add domain services for business logic. Migrate the current MongoDB settings and invoice operations in small steps.
+Use Drizzle schemas and migrations managed by NuxtHub. Keep Zod for application validation. API handlers can use Drizzle directly for simple operations. Add domain services for business logic. Business and client data use Drizzle directly in the API handlers. Migrate the remaining MongoDB invoice operations to Drizzle.
 
 Each invoice stores the settings and source data used to produce it and links to the application client. Clients have an independent ID and billing source. Solidtime-billed clients have an explicit Solidtime client ID mapping, one configurable hourly rate and VAT rate for all project rows. PDF-billed client data and tax treatment come from imported documents. Preserve the source of each invoice separately from the client's current billing source. Store the invoice and its detailed work report as one generated PDF linked to the invoice. Preserve the individual time entries and task names used for both sections. Record document generation and email delivery results so that retries can continue from a known state.
 
@@ -73,7 +71,7 @@ Confirmed statuses: Draft, Finalized, Sent, Paid, Cancelled. Follow the [invoice
 
 The user has a self-hosted Solidtime instance. Configure the API base URL (including `/api`), access token and organization ID through private Nuxt runtime configuration (`NUXT_SOLIDTIME_BASE_URL`, `NUXT_SOLIDTIME_API_TOKEN`, `NUXT_SOLIDTIME_ORGANIZATION_ID`). Use an explicit client ID mapping stored in each Solidtime-billed application's client record. Retrieve Solidtime clients for the client settings selector. Pass the selected client's mapped ID to time-entry requests.
 
-Progress: API authentication, project and task lookup, and monthly billable time-entry import are verified against the live instance. The October time entries match the reference report duration. Business and client settings are available, and monthly time-entry retrieval uses the stored Solidtime client mapping. NuxtHub and SQLite are configured. The existing MongoDB operations will be migrated to Drizzle.
+Progress: API authentication, project and task lookup, and monthly billable time-entry import are verified against the live instance. The October time entries match the reference report duration. NuxtHub and SQLite are configured. Business and client settings have been migrated, and monthly time-entry retrieval uses the stored Solidtime client mapping from SQLite. Invoice persistence still uses MongoDB.
 
 Verify access to the REST API, project and task data, and time entries. Generate the work report from the same saved time entries used for invoice calculations. Assign time entries to their start month and use their full recorded duration. Validate API responses and handle pagination and partial failures.
 
@@ -96,7 +94,7 @@ Use English for all application interface text. Generate invoices and email cont
 
 ## Implementation milestones
 
-The user approved the following order. Stage 1 is complete. Stage 2 is being revised for SQLite, and stage 3 is in progress. Complete and review each milestone before starting the next one.
+The user approved the following order. Stages 1 and 2 are complete. Stage 3 is in progress. Complete and review each milestone before starting the next one.
 
 ### Milestone 1 — Invoice automation
 

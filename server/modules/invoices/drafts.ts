@@ -1,25 +1,28 @@
+import { db } from '@nuxthub/db'
+import { eq } from 'drizzle-orm'
+import { business } from '#shared/schemas/business'
+import { clients, clientSchema } from '#shared/schemas/clients'
 import { invoiceDocumentSchema, type InvoiceDocument } from '#shared/schemas/invoices'
 import { getDatabase } from '#server/database/client'
 import { getSolidtimeProjects, getSolidtimeTasks, getSolidtimeTimeEntries } from '#server/integrations/solidtime/client'
-import { business } from '#server/modules/business/model'
-import { clients } from '#server/modules/clients/model'
 import { calculateInvoice } from './calculations'
 import { invoices } from './models'
 import { groupProjectRows } from './project-rows'
 
 export async function createInvoiceDraft(clientId: string, year: number, month: number) {
-  const businessDetails = await business.findById('business')
+  const businessDetails = await db.select().from(business).get()
 
   if (!businessDetails) {
     throw createError({ statusCode: 400, message: 'Business settings are missing' })
   }
 
-  const client = await clients.findById(clientId)
+  const clientRow = await db.select().from(clients).where(eq(clients.id, clientId)).get()
 
-  if (!client) {
+  if (!clientRow) {
     throw createError({ statusCode: 404, message: 'Client not found' })
   }
 
+  const client = clientSchema.parse(clientRow)
   if (client.billingSource !== 'solidtime') {
     throw createError({ statusCode: 400, message: 'Client does not use Solidtime billing' })
   }

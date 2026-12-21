@@ -50,10 +50,7 @@ export const clientSchema = z.discriminatedUnion('billingSource', [
   pdfBilledClientSchema
 ])
 
-export const clientDocumentSchema = z.discriminatedUnion('billingSource', [
-  solidtimeBilledClientSchema.extend({ _id: z.string() }),
-  pdfBilledClientSchema.extend({ _id: z.string() })
-])
+export const clientRecordSchema = clientSchema.and(z.object({ id: z.uuid() }))
 
 export type Client = z.infer<typeof clientSchema>
-export type ClientDocument = z.infer<typeof clientDocumentSchema>
+export type ClientRecord = z.infer<typeof clientRecordSchema>

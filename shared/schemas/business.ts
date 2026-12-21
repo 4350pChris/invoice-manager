@@ -29,9 +29,4 @@ export const business = sqliteTable('business_settings', {
   check('business_settings_payment_term', sql`${table.paymentTermDays} > 0`)
 ])
 
-export const businessDocumentSchema = businessSchema.extend({
-  _id: z.string()
-})
-
 export type Business = z.infer<typeof businessSchema>
-export type BusinessDocument = z.infer<typeof businessDocumentSchema>

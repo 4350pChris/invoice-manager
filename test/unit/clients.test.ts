@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clientDocumentSchema, clientSchema } from '../../shared/schemas/clients'
+import { clientRecordSchema, clientSchema } from '../../shared/schemas/clients'
 
 const details = {
   name: 'Example Client',
@@ -25,8 +25,8 @@ describe('client billing source', () => {
   })
 
   it('requires an explicit billing source for saved client documents', () => {
-    const document = { ...details, ...billing, _id: 'existing-client' }
-    expect(clientDocumentSchema.safeParse(document).success).toBe(false)
+    const document = { ...details, ...billing, id: 'b6f1384d-6dc2-4f93-872d-2f53df481d30' }
+    expect(clientRecordSchema.safeParse(document).success).toBe(false)
     expect(clientSchema.safeParse(details).success).toBe(false)
   })
 })

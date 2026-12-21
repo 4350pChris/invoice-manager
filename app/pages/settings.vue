@@ -42,7 +42,7 @@ async function saveClient(id: string, settings: Client) {
       body: settings
     })
 
-    clients.data.value = (clients.data.value ?? []).map(client => client._id === id ? updatedClient : client)
+    clients.data.value = (clients.data.value ?? []).map(client => client.id === id ? updatedClient : client)
   })
 }
 
@@ -124,11 +124,11 @@ async function createClient(settings: Client) {
         />
         <ClientsForm
           v-for="client in clients.data.value ?? []"
-          :key="client._id"
+          :key="client.id"
           :client="client"
           :solidtime-clients="solidtimeClients.data.value ?? []"
           :solidtime-clients-status="solidtimeClients.status.value"
-          @save="saveClient(client._id, $event)"
+          @save="saveClient(client.id, $event)"
         />
       </UCard>
     </div>
