@@ -6,7 +6,7 @@ const rows = [
   { projectName: 'Frontend', durationSeconds: 10200, durationMinutes: 170 },
   { projectName: 'Code Supervision', durationSeconds: 126900, durationMinutes: 2115 },
   { projectName: 'Dev Ops', durationSeconds: 37200, durationMinutes: 620 }
-].map(row => ({ ...row, projectId: row.projectName, sourceActivities: [], description: '' }))
+].map(row => ({ ...row, projectId: row.projectName, timeEntries: [], description: '' }))
 
 describe('invoice calculations', () => {
   it('calculates the October reference invoice with the agreed rounding rules', () => {

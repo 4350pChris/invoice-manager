@@ -8,10 +8,9 @@ The user starts invoice creation manually. Automatic monthly draft creation is a
 2. Get work durations and tasks from Solidtime for the selected client and period.
 3. Group work by Solidtime project. Generate an activity description from its tasks. Let the user edit the description.
 4. Calculate the invoice amounts. Let the user review and edit the draft.
-5. Finalize the invoice and generate its PDF.
-6. Export the Solidtime Reporting > Detailed report as a PDF with the same client, billable-time and period filters.
-7. Merge the invoice PDF first and the report PDF second.
-8. Preview the combined PDF, then send it by email and record the result.
+5. Finalize the invoice.
+6. Generate a single PDF containing the invoice followed by a German detailed work report from the saved time entries.
+7. Preview the complete PDF, then send it by email and record the result.
 
 ## Confirmed rules
 
@@ -33,7 +32,7 @@ The user starts invoice creation manually. Automatic monthly draft creation is a
 
 Reference: `examples/10_Oktober.pages`, including its embedded full-page preview.
 
-The matching exported document is `examples/direct-october.pdf`. Its first page is the invoice; it also contains a nearly empty second page and a five-page Solidtime Detailed Report. The invoice template should avoid an unintended additional blank page. Use the Detailed Report for future invoice attachments, as in this example.
+The matching exported document is `examples/direct-october.pdf`. Its first page is the invoice; it also contains a nearly empty second page and a five-page Solidtime Detailed Report. The invoice template should avoid an unintended additional blank page. Generate the detailed work report within the application, using the same saved time entries as the invoice. Include the billing period, project, date, start and end times, task, entry description, exact duration and total recorded duration. Display dates and times in Europe/Berlin. Use German labels and A4 print styles.
 
 - A4 portrait, German text, black sans-serif body text, thin horizontal rules and page number at the bottom.
 - Two-column header. Sender name and recipient company/address on the left. Sender address, telephone, email, tax number and invoice number on the right.
@@ -83,7 +82,7 @@ Initial configuration: Beispiel uses `solidtime`; Musterfirma and Muster-Tech us
 
 Every client requires an explicit billing source.
 
-Invoice data: number, issue date, billing period, copies of business and client details, project rows, source task data, editable activity descriptions, durations, rates, amounts, currency, VAT and tax treatment, payment due date, status, documents and email history. Imported Junico fees also retain the related income invoice number, fee base, fee percentage and expected payout when stated.
+Invoice data: number, issue date, billing period, copies of business and client details, project rows, saved time entries with task names and descriptions, editable activity descriptions, durations, rates, amounts, currency, VAT and tax treatment, payment due date, status, documents and email history. Imported Junico fees also retain the related income invoice number, fee base, fee percentage and expected payout when stated.
 
 ## Invoice lifecycle
 
@@ -105,7 +104,7 @@ Invoice data: number, issue date, billing period, copies of business and client 
 
 - Use the confirmed one-line German body `Anbei die Rechnung für {month} {year}` with the German billing month name and billing year. For example, `Anbei die Rechnung für Oktober 2026`.
 - Delivery uses Nodemailer with SMTP settings supplied through server-side environment variables. External connection configuration uses environment variables. Per-client Solidtime mappings are client settings.
-- Use the recipient from client settings, subject `Rechnung für {month} {year}`, and attachment filename `Rechnung_{sequence}-{year}.pdf`. Attach the combined invoice and Solidtime report PDF. Allow review and editing before sending.
+- Use the recipient from client settings, subject `Rechnung für {month} {year}`, and attachment filename `Rechnung_{sequence}-{year}.pdf`. Attach the complete invoice PDF with the application-generated work report. Allow review and editing before sending.
 
 ## Junico and PDF import extension
 

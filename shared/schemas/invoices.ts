@@ -10,15 +10,22 @@ export const invoiceSelectionSchema = z.object({
   month: z.int().min(1).max(12)
 })
 
+const reportTimeEntrySchema = z.object({
+  id: z.uuid(),
+  start: z.iso.datetime(),
+  end: z.iso.datetime(),
+  durationSeconds,
+  taskId: z.uuid().nullable(),
+  taskName: z.string().nullable(),
+  description: z.string().nullable()
+})
+
 export const projectRowSchema = z.object({
   projectId: z.uuid(),
   projectName: z.string().nonempty(),
   durationSeconds,
   durationMinutes: z.int().nonnegative(),
-  sourceActivities: z.array(z.object({
-    name: z.string().nonempty(),
-    durationSeconds
-  })),
+  timeEntries: z.array(reportTimeEntrySchema),
   description: z.string(),
   netAmountCents: amountCents
 })

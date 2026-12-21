@@ -1,6 +1,6 @@
 import { TZDate } from '@date-fns/tz'
 import { up } from 'up-fetch'
-import { type SolidtimeClient, solidtimeClientsResponseSchema, type SolidtimeProject, solidtimeProjectsResponseSchema, solidtimeReportResponseSchema, type SolidtimeTask, solidtimeTasksResponseSchema, type SolidtimeTimeEntry, solidtimeTimeEntriesResponseSchema } from './schemas'
+import { type SolidtimeClient, solidtimeClientsResponseSchema, type SolidtimeProject, solidtimeProjectsResponseSchema, type SolidtimeTask, solidtimeTasksResponseSchema, type SolidtimeTimeEntry, solidtimeTimeEntriesResponseSchema } from './schemas'
 
 function createSolidtimeClient() {
   const { baseUrl, apiToken, organizationId } = useRuntimeConfig().solidtime
@@ -73,34 +73,6 @@ async function getSolidtimeTimeEntriesPage(clientId: string, start: string, end:
     },
     schema: solidtimeTimeEntriesResponseSchema
   })
-}
-
-export async function getSolidtimeDetailedReport(clientId: string, year: number, month: number) {
-  const { startFilter: start, endFilter: end } = getMonthFilters(year, month)
-  const solidtime = createSolidtimeClient()
-  const { download_url: downloadUrl } = await solidtime('/time-entries/export', {
-    params: {
-      'client_ids[]': clientId,
-      'billable': true,
-      'active': false,
-      'start': start,
-      'end': end,
-      'format': 'pdf'
-    },
-    schema: solidtimeReportResponseSchema
-  })
-
-  const response = await fetch(downloadUrl, { redirect: 'error', signal: AbortSignal.timeout(60000) })
-  if (!response.ok) {
-    throw new Error(`Solidtime report download failed (${response.status})`)
-  }
-
-  const pdf = Buffer.from(await response.arrayBuffer())
-  if (pdf.subarray(0, 5).toString() !== '%PDF-') {
-    throw new Error('Solidtime report is not a PDF')
-  }
-
-  return pdf
 }
 
 function getMonthBounds(year: number, month: number) {

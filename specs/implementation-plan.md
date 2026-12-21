@@ -31,7 +31,6 @@ Use one Nuxt application with a Nitro backend. Keep business logic in backend mo
 | Financial calculations | `decimal.js` |
 | Invoice template | Vue and HTML/CSS with A4 print styles |
 | PDF generation | Playwright |
-| PDF merging | `pdf-lib` |
 | PDF text extraction | `pdfjs-dist` (verify against the four samples) |
 | Email | Nodemailer with configurable SMTP settings |
 | Document storage | MongoDB GridFS |
@@ -54,7 +53,7 @@ test/                      Tests
 compose.yaml               MongoDB deployment
 ```
 
-Use the invoice template for the web preview and PDF generation. Keep Solidtime integration, PDF merging and email delivery independent of the invoice calculation logic. Plan a PDF import module for historical invoices and Junico documents, as described in [PDF import](pdf-import.md).
+Use the invoice and work report templates for the web preview and PDF generation. Render both sections in one PDF. Keep Solidtime integration, PDF generation and email delivery independent of the invoice calculation logic. Plan a PDF import module for historical invoices and Junico documents, as described in [PDF import](pdf-import.md).
 
 ## Persistence
 
@@ -62,7 +61,7 @@ Initial collections: `invoices`, `clients`, `settings`, `counters`. Add expense 
 
 Use a small `defineModel` factory to associate Zod schemas with MongoDB collections and share basic data access and validation. API handlers can call models directly for simple operations. Add domain services or repositories when specific operations require business logic or specialized database queries.
 
-Each invoice stores the settings and source data used to produce it and links to the application client. Clients have an independent ID and billing source. Solidtime-billed clients have an explicit Solidtime client ID mapping, one configurable hourly rate and VAT rate for all project rows. PDF-billed client data and tax treatment come from imported documents. Preserve the source of each invoice separately from the client's current billing source. Keep invoice, Solidtime report and combined PDF documents linked to the invoice. Record document generation and email delivery results so that retries can continue from a known state.
+Each invoice stores the settings and source data used to produce it and links to the application client. Clients have an independent ID and billing source. Solidtime-billed clients have an explicit Solidtime client ID mapping, one configurable hourly rate and VAT rate for all project rows. PDF-billed client data and tax treatment come from imported documents. Preserve the source of each invoice separately from the client's current billing source. Store the invoice and its detailed work report as one generated PDF linked to the invoice. Preserve the individual time entries and task names used for both sections. Record document generation and email delivery results so that retries can continue from a known state.
 
 Maintain a counter for each issue year. Support manual initial sequence configuration and update counters when historical invoices are imported, according to the business rules.
 
@@ -70,15 +69,14 @@ Confirmed statuses: Draft, Finalized, Sent, Paid, Cancelled. Follow the [invoice
 
 ## Solidtime integration
 
-The user has a self-hosted Solidtime instance. Configure the API base URL (including `/api`), access token and organization ID through private Nuxt runtime configuration (`NUXT_SOLIDTIME_BASE_URL`, `NUXT_SOLIDTIME_API_TOKEN`, `NUXT_SOLIDTIME_ORGANIZATION_ID`). Use an explicit client ID mapping stored in each Solidtime-billed application's client record. Retrieve Solidtime clients for the client settings selector. Pass the selected client's mapped ID to the time-entry and report requests.
+The user has a self-hosted Solidtime instance. Configure the API base URL (including `/api`), access token and organization ID through private Nuxt runtime configuration (`NUXT_SOLIDTIME_BASE_URL`, `NUXT_SOLIDTIME_API_TOKEN`, `NUXT_SOLIDTIME_ORGANIZATION_ID`). Use an explicit client ID mapping stored in each Solidtime-billed application's client record. Retrieve Solidtime clients for the client settings selector. Pass the selected client's mapped ID to time-entry requests.
 
-Progress: API authentication, project and task lookup, monthly billable time-entry import and Detailed Report PDF retrieval are verified against the live instance. The October reference report matches the expected period, duration and page count. Local MongoDB is running and authenticated on port 27017. Business and client settings are available, and monthly time-entry retrieval uses the stored Solidtime client mapping.
+Progress: API authentication, project and task lookup, and monthly billable time-entry import are verified against the live instance. The October time entries match the reference report duration. Local MongoDB is running and authenticated on port 27017. Business and client settings are available, and monthly time-entry retrieval uses the stored Solidtime client mapping.
 
-Verify access to the REST API, project and task data, time entries, and Detailed Report PDF export. Use the Reporting > Detailed report, matching `examples/direct-october.pdf`. Use the same client, billable-time and date filters for the invoice and the report. Assign time entries to their start month and use their full recorded duration. Validate API responses and handle pagination and partial failures.
+Verify access to the REST API, project and task data, and time entries. Generate the work report from the same saved time entries used for invoice calculations. Assign time entries to their start month and use their full recorded duration. Validate API responses and handle pagination and partial failures.
 
 References:
 
-- [Solidtime reporting](https://www.solidtime.io/features/reporting/)
 - [Solidtime API specification](https://github.com/solidtime-io/solidtime/blob/main/openapi.json)
 
 ## Integration configuration
@@ -96,17 +94,17 @@ Use English for all application interface text. Generate invoices and email cont
 
 ## Implementation milestones
 
-The user approved the following order. All stages are pending. Complete and review each milestone before starting the next one.
+The user approved the following order. Stages 1 and 2 are complete. Stage 3 is in progress. Complete and review each milestone before starting the next one.
 
 ### Milestone 1 — Invoice automation
 
 | Stage | Work | Acceptance criteria |
 |---|---|---|
-| 1 | Verify Solidtime integration | Import Beispiel work for a selected month and obtain the matching Detailed Report PDF. |
+| 1 | Verify Solidtime integration | Import Beispiel work for a selected month and verify the exact recorded durations. |
 | 2 | Persistence and settings | Start MongoDB with Docker Compose. Save and retrieve business and client settings, billing sources and explicit Solidtime client mappings. Verify that only Solidtime-billed clients can supply data for generated invoices. |
 | 3 | Invoice drafts | Import projects and tasks, edit activity descriptions, calculate amounts and save drafts. Verify number allocation and calendar boundaries. |
 | 4 | Invoice template | Generate an A4 PDF that preserves the October Pages layout. Verify the layout with the reference and with longer descriptions. |
-| 5 | Report integration | Merge the finalized invoice and Solidtime report. Save all documents and verify the page order. |
+| 5 | Work report | Render the detailed work report from saved time entries after the invoice in a single PDF. Store the PDF and verify the page order and totals. |
 | 6 | Email | Show the final PDF, send it on user action and record delivery status. Verify failure and duplicate-send handling. |
 
 Checkpoint: Complete the manual Beispiel monthly workflow from Solidtime import to email delivery, including database persistence, settings, PDF preview and generated document downloads. Verify the Docker deployment build and private-network configuration. Review with the user.
@@ -131,8 +129,8 @@ Run the relevant existing tests, lint, type checks and build after each stage. V
 
 ## Technical verification before and during implementation
 
-- Verify Solidtime credentials and report access permissions during integration verification.
-- Verify the Detailed Report export against the configured self-hosted instance, including date boundaries and filters.
+- Verify Solidtime credentials, time-entry access, date boundaries and filters during integration verification.
+- Verify that the application-generated work report uses the same saved time entries and exact durations as the invoice.
 - Verify invoice fonts, print layout and pagination against the Pages and PDF examples on macOS and in the Docker image.
 - Verify PDF text extraction on all four examples in the target runtime.
 - Confirm the exact dependency versions and test the SMTP connection during the relevant milestone.
