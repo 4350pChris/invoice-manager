@@ -4,7 +4,7 @@ import type { Address } from '#shared/schemas/address'
 import { billingSources } from '#shared/schemas/clients'
 
 export const clients = sqliteTable('clients', {
-  id: text().primaryKey().$defaultFn(() => crypto.randomUUID()),
+  id: integer().primaryKey({ autoIncrement: true }),
   name: text().notNull(),
   address: text({ mode: 'json' }).$type<Address>().notNull(),
   billingSource: text({ enum: billingSources }).notNull(),

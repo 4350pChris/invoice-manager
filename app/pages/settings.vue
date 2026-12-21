@@ -35,7 +35,7 @@ async function saveBusiness(settings: Business) {
   )
 }
 
-async function saveClient(id: string, settings: Client) {
+async function saveClient(id: number, settings: Client) {
   await saveSettings(async () => {
     const { settings: updatedClient } = await $fetch(`/api/clients/${id}`, {
       method: 'PUT',

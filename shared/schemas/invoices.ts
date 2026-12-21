@@ -11,7 +11,7 @@ const billingPeriodSchema = z.object({
 })
 
 export const invoiceSelectionSchema = billingPeriodSchema.extend({
-  clientId: z.uuid()
+  clientId: z.int().positive()
 })
 
 const timeEntrySchema = z.object({
@@ -75,8 +75,9 @@ export const invoiceSchema = z.discriminatedUnion('status', [
   issuedInvoiceSchema.extend({ status: z.literal('paid'), paymentDate: z.iso.date() })
 ])
 
-export const invoiceRecordSchema = invoiceSchema.and(z.object({ id: z.uuid() }))
+export const invoiceRecordSchema = invoiceSchema.and(z.object({ id: z.int().positive() }))
 
+export type InvoiceSelection = z.infer<typeof invoiceSelectionSchema>
 export type ProjectRow = z.infer<typeof projectRowSchema>
 export type Invoice = z.infer<typeof invoiceSchema>
 export type InvoiceRecord = z.infer<typeof invoiceRecordSchema>

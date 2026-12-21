@@ -10,7 +10,7 @@ import { calculateInvoice } from './calculations'
 import { getInvoice } from './queries'
 import { groupProjectRows } from './project-rows'
 
-export async function createInvoiceDraft(clientId: string, year: number, month: number) {
+export async function createInvoiceDraft(clientId: number, year: number, month: number) {
   const businessDetails = await db.select().from(business).get()
 
   if (!businessDetails) {
@@ -71,7 +71,7 @@ export async function createInvoiceDraft(clientId: string, year: number, month: 
   })
 }
 
-export async function updateDraftDescription(id: string, projectId: string, description: string) {
+export async function updateDraftDescription(id: number, projectId: string, description: string) {
   const draft = db.select({ id: invoices.id }).from(invoices)
     .where(and(eq(invoices.id, id), eq(invoices.status, 'draft')))
 

@@ -25,7 +25,7 @@ describe('client billing source', () => {
   })
 
   it('requires an explicit billing source for saved client documents', () => {
-    const document = { ...details, ...billing, id: 'b6f1384d-6dc2-4f93-872d-2f53df481d30' }
+    const document = { ...details, ...billing, id: 1 }
     expect(clientRecordSchema.safeParse(document).success).toBe(false)
     expect(clientSchema.safeParse(details).success).toBe(false)
   })

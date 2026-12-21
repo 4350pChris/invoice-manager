@@ -5,9 +5,9 @@ import { invoiceStatuses, type Invoice } from '#shared/schemas/invoices'
 import { clients } from './clients'
 
 export const invoices = sqliteTable('invoices', {
-  id: text().primaryKey().$defaultFn(() => crypto.randomUUID()),
+  id: integer().primaryKey({ autoIncrement: true }),
   source: text({ enum: ['solidtime'] }).notNull(),
-  clientId: text().notNull().references(() => clients.id),
+  clientId: integer().notNull().references(() => clients.id),
   business: text({ mode: 'json' }).$type<Business>().notNull(),
   client: text({ mode: 'json' }).$type<Invoice['client']>().notNull(),
   currency: text({ enum: ['EUR'] }).notNull(),
@@ -34,7 +34,7 @@ export const invoices = sqliteTable('invoices', {
 ])
 
 export const invoiceRows = sqliteTable('invoice_rows', {
-  invoiceId: text().notNull().references(() => invoices.id, { onDelete: 'cascade' }),
+  invoiceId: integer().notNull().references(() => invoices.id, { onDelete: 'cascade' }),
   projectId: text().notNull(),
   projectName: text().notNull(),
   durationSeconds: integer().notNull(),
@@ -44,7 +44,7 @@ export const invoiceRows = sqliteTable('invoice_rows', {
 }, table => [primaryKey({ columns: [table.invoiceId, table.projectId] })])
 
 export const invoiceTimeEntries = sqliteTable('invoice_time_entries', {
-  invoiceId: text().notNull(),
+  invoiceId: integer().notNull(),
   projectId: text().notNull(),
   id: text().notNull(),
   start: text().notNull(),

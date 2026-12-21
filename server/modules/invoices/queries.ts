@@ -13,7 +13,7 @@ export async function getInvoices() {
   return rows.map(parseInvoice)
 }
 
-export async function getInvoice(id: string, database: Pick<typeof db, 'query'> = db) {
+export async function getInvoice(id: number, database: Pick<typeof db, 'query'> = db) {
   const row = await database.query.invoices.findFirst({
     where: (invoices, { eq }) => eq(invoices.id, id),
     with: withRows

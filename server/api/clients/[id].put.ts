@@ -1,10 +1,10 @@
 import { db } from '@nuxthub/db'
-import { z } from 'zod'
+import { idParamsSchema } from '#server/utils/router-params'
 import { clients } from '#server/db/schema/clients'
 import { clientSchema, clientRecordSchema } from '#shared/schemas/clients'
 
 export default defineEventHandler(async (event) => {
-  const { id } = await getValidatedRouterParams(event, z.object({ id: z.uuid() }).parse)
+  const { id } = await getValidatedRouterParams(event, idParamsSchema.parse)
   const settings = await readValidatedBody(event, clientSchema.parse)
   const values = {
     solidtimeClientId: null,

@@ -26,7 +26,7 @@ export const clientSchema = z.discriminatedUnion('billingSource', [
   pdfBilledClientSchema
 ])
 
-export const clientRecordSchema = clientSchema.and(z.object({ id: z.uuid() }))
+export const clientRecordSchema = clientSchema.and(z.object({ id: z.int().positive() }))
 
 export type Client = z.infer<typeof clientSchema>
 export type ClientRecord = z.infer<typeof clientRecordSchema>

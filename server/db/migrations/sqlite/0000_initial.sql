@@ -15,7 +15,7 @@ CREATE TABLE `business_settings` (
 );
 --> statement-breakpoint
 CREATE TABLE `clients` (
-	`id` text PRIMARY KEY NOT NULL,
+	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`name` text NOT NULL,
 	`address` text NOT NULL,
 	`billingSource` text NOT NULL,
@@ -41,7 +41,7 @@ CREATE TABLE `clients` (
 );
 --> statement-breakpoint
 CREATE TABLE `invoice_rows` (
-	`invoiceId` text NOT NULL,
+	`invoiceId` integer NOT NULL,
 	`projectId` text NOT NULL,
 	`projectName` text NOT NULL,
 	`durationSeconds` integer NOT NULL,
@@ -53,7 +53,7 @@ CREATE TABLE `invoice_rows` (
 );
 --> statement-breakpoint
 CREATE TABLE `invoice_time_entries` (
-	`invoiceId` text NOT NULL,
+	`invoiceId` integer NOT NULL,
 	`projectId` text NOT NULL,
 	`id` text NOT NULL,
 	`start` text NOT NULL,
@@ -67,9 +67,9 @@ CREATE TABLE `invoice_time_entries` (
 );
 --> statement-breakpoint
 CREATE TABLE `invoices` (
-	`id` text PRIMARY KEY NOT NULL,
+	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`source` text NOT NULL,
-	`clientId` text NOT NULL,
+	`clientId` integer NOT NULL,
 	`business` text NOT NULL,
 	`client` text NOT NULL,
 	`currency` text NOT NULL,
