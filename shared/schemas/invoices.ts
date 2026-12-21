@@ -83,7 +83,10 @@ export const invoiceSchema = z.discriminatedUnion('status', [
   /^[1-9]\d*\/\d{4}$/.test(invoice.number) && invoice.paymentDueDate !== null
 ), 'Generated invoices require a direct invoice number and payment due date')
 
-export const invoiceRecordSchema = invoiceSchema.and(z.object({ id: z.int().positive() }))
+export const invoiceRecordSchema = invoiceSchema.and(z.object({
+  id: z.int().positive(),
+  documentId: z.int().positive().nullable()
+}))
 
 export type InvoiceStatus = typeof invoiceStatuses[number]
 export type InvoiceSelection = z.infer<typeof invoiceSelectionSchema>

@@ -2,6 +2,7 @@ import { relations, sql } from 'drizzle-orm'
 import { check, foreignKey, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { invoiceSources, invoiceStatuses, type Invoice } from '#shared/schemas/invoices'
 import { clients } from './clients'
+import { documents } from './documents'
 
 export const invoiceCounters = sqliteTable('invoice_counters', {
   year: integer().primaryKey(),
@@ -12,6 +13,7 @@ export const invoices = sqliteTable('invoices', {
   id: integer().primaryKey({ autoIncrement: true }),
   source: text({ enum: invoiceSources }).notNull(),
   clientId: integer().notNull().references(() => clients.id),
+  documentId: integer().references(() => documents.id, { onDelete: 'set null' }),
   business: text({ mode: 'json' }).$type<Invoice['business']>().notNull(),
   client: text({ mode: 'json' }).$type<Invoice['client']>().notNull(),
   currency: text({ enum: ['EUR'] }).notNull(),

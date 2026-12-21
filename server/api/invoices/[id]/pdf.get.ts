@@ -1,22 +1,23 @@
+import { db } from '@nuxthub/db'
+import { eq } from 'drizzle-orm'
 import { idParamsSchema } from '#server/utils/router-params'
-import { getInvoice } from '#server/modules/invoices/queries'
-import { renderInvoicePdf } from '#server/templates/invoice-pdf'
+import { invoices } from '#server/db/schema/invoices'
+import { documents } from '#server/db/schema/documents'
 
 export default defineEventHandler(async (event) => {
   const { id } = await getValidatedRouterParams(event, idParamsSchema.parse)
-  const invoice = await getInvoice(id)
 
-  if (!invoice) {
-    throw createError({ statusCode: 404, message: 'Invoice not found' })
-  }
-  if (invoice.source !== 'solidtime' || invoice.status === 'draft') {
-    throw createError({ statusCode: 409, message: 'Only finalized Solidtime invoices can be printed' })
+  const document = await db.select({ filename: documents.filename, data: documents.data })
+    .from(invoices)
+    .innerJoin(documents, eq(invoices.documentId, documents.id))
+    .where(eq(invoices.id, id))
+    .get()
+
+  if (!document) {
+    throw createError({ statusCode: 404, message: 'Invoice PDF not found' })
   }
 
-  const { pdfRenderOrigin } = useRuntimeConfig(event)
-  const url = new URL(`/invoices/print/${id}`, pdfRenderOrigin)
-  const pdf = await renderInvoicePdf(url.href)
   setHeader(event, 'Content-Type', 'application/pdf')
-  setHeader(event, 'Content-Disposition', `inline; filename="Rechnung_${invoice.number.replace('/', '-')}.pdf"`)
-  return pdf
+  setHeader(event, 'Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(document.filename)}`)
+  return document.data
 })

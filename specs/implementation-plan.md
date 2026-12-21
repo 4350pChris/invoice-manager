@@ -15,7 +15,7 @@ The repository already uses Nuxt 4, Vue 3, Nuxt UI 4, TypeScript, pnpm and Vites
 - Deploy the application on the existing private Tailscale network, using the Solidtime deployment in `../infra-repo/solidtime/docker-compose.yml` as the reference. The existing Tailscale Traefik service discovers containers with the `tailscale=true` label on the external `tailscale-traefik_tailscale` Docker network and serves them over HTTPS.
 - Connect the application to that external network. Store the SQLite database in a persistent volume. Do not publish application ports to the public internet.
 - The first release is a single-user application with no built-in authentication or user management. Access is restricted by the existing Tailscale deployment.
-- Database and document backups are managed outside the application. The external backup process must include a consistent SQLite database backup and all stored PDF documents. The first release does not include backup or restore functions in the application or a backup service in Docker Compose.
+- Database and document backups are managed outside the application. The external backup process must include a consistent SQLite database backup, which includes the stored PDF documents. The first release does not include backup or restore functions in the application or a backup service in Docker Compose.
 
 ## Proposed architecture and libraries
 
@@ -33,7 +33,7 @@ Use one Nuxt application with a Nitro backend. Keep business logic in backend mo
 | PDF generation | Playwright |
 | PDF text extraction | `pdfjs-dist` (verify against the four samples) |
 | Email | Nodemailer with configurable SMTP settings |
-| Document storage | Decide between SQLite BLOB storage and file storage |
+| Document storage | SQLite BLOBs in a separate documents table |
 | Tests | Existing Vitest setup |
 
 Proposed boundaries:
@@ -57,7 +57,7 @@ Use the invoice and work report templates for the web preview and PDF generation
 
 ## Persistence
 
-Initial tables cover invoices, clients, business settings, project rows, time entries and yearly counters. Add expense documents and import review records in milestone 2. Decide PDF document storage before implementing document generation. Store durations as integer seconds. Use decimal arithmetic for financial calculations and an exact representation for persisted amounts.
+Initial tables cover invoices, clients, business settings, project rows, time entries and yearly counters. Add expense documents and import review records in milestone 2. Store PDFs as binary data in a separate documents table and link invoices and expense records to their documents. Store durations as integer seconds. Use decimal arithmetic for financial calculations and an exact representation for persisted amounts.
 
 Use server-only Drizzle schemas and migrations managed by NuxtHub. Keep shared Zod schemas for application validation. API handlers can use Drizzle directly for simple operations. Add domain services for business logic. Business and client data use Drizzle directly in the API handlers. Invoice creation, retrieval and editing use Drizzle with the related project rows and time entries.
 
@@ -71,7 +71,7 @@ Confirmed statuses: Draft, Finalized, Sent, Paid, Cancelled. Follow the [invoice
 
 The user has a self-hosted Solidtime instance. Configure the API base URL (including `/api`), access token and organization ID through private Nuxt runtime configuration (`NUXT_SOLIDTIME_BASE_URL`, `NUXT_SOLIDTIME_API_TOKEN`, `NUXT_SOLIDTIME_ORGANIZATION_ID`). Use an explicit client ID mapping stored in each Solidtime-billed application's client record. Retrieve Solidtime clients for the client settings selector. Pass the selected client's mapped ID to time-entry requests.
 
-Progress: API authentication, project and task lookup, and monthly billable time-entry import are verified against the live instance. The October time entries match the reference report duration. NuxtHub and SQLite are configured. Business data, clients and invoice persistence use SQLite. Monthly time-entry retrieval uses the stored Solidtime client mapping. Invoice drafts can be created, edited and finalized through the API. Finalization assigns the issue date, payment due date and next yearly invoice number in one transaction. The German invoice and detailed work report templates are integrated into the invoice preview. A4 printing has been verified with the reference layout, a longer invoice and seeded time entries. Playwright generates both sections in one PDF for issued Solidtime invoices. The internal print origin is configurable with `NUXT_PDF_RENDER_ORIGIN` (defaults to `http://localhost:3000`). Install the matching Chromium locally with `pnpm exec playwright install chromium`. PDF persistence and manual counter configuration are pending.
+Progress: API authentication, project and task lookup, and monthly billable time-entry import are verified against the live instance. The October time entries match the reference report duration. NuxtHub and SQLite are configured. Business data, clients and invoice persistence use SQLite. Monthly time-entry retrieval uses the stored Solidtime client mapping. Invoice drafts can be created, edited and finalized through the API. Finalization assigns the issue date, payment due date and next yearly invoice number in one transaction. The German invoice and detailed work report templates are integrated into the invoice preview. A4 printing has been verified with the reference layout, a longer invoice and seeded time entries. Playwright generates both sections in one PDF for issued Solidtime invoices. The internal print origin is configurable with `NUXT_PDF_RENDER_ORIGIN` (defaults to `http://localhost:3000`). Install the matching Chromium locally with `pnpm exec playwright install chromium`. Finalization assigns the invoice number before PDF generation, then stores the PDF and its invoice reference in a transaction. Failed generation can be retried with the same invoice number. Downloads retrieve the stored PDF. Manual counter configuration is pending.
 
 Verify access to the REST API, project and task data, and time entries. Generate the work report from the same saved time entries used for invoice calculations. Assign time entries to their start month and use their full recorded duration. Validate API responses and handle pagination and partial failures.
 

@@ -40,6 +40,12 @@ CREATE TABLE `clients` (
   ))
 );
 --> statement-breakpoint
+CREATE TABLE `documents` (
+	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	`filename` text NOT NULL,
+	`data` blob NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE `invoice_rows` (
 	`invoiceId` integer NOT NULL,
 	`projectId` text NOT NULL,
@@ -70,6 +76,7 @@ CREATE TABLE `invoices` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`source` text NOT NULL,
 	`clientId` integer NOT NULL,
+	`documentId` integer,
 	`business` text NOT NULL,
 	`client` text NOT NULL,
 	`currency` text NOT NULL,
@@ -86,6 +93,7 @@ CREATE TABLE `invoices` (
 	`paymentDueDate` text,
 	`paymentDate` text,
 	FOREIGN KEY (`clientId`) REFERENCES `clients`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`documentId`) REFERENCES `documents`(`id`) ON UPDATE no action ON DELETE set null,
 	CONSTRAINT "invoices_source" CHECK("invoices"."source" IN ('solidtime', 'direct', 'junico') AND ("invoices"."source" = 'solidtime' OR "invoices"."status" != 'draft') AND ("invoices"."source" != 'solidtime' OR "invoices"."hourlyRateCents" IS NOT NULL)),
 	CONSTRAINT "invoices_billing_period" CHECK("invoices"."year" BETWEEN 1000 AND 9998 AND "invoices"."month" BETWEEN 1 AND 12),
 	CONSTRAINT "invoices_lifecycle" CHECK((

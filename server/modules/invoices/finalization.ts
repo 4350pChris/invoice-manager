@@ -1,31 +1,19 @@
-import { setTimeout } from 'node:timers/promises'
 import { today } from '@internationalized/date'
 import { db } from '@nuxthub/db'
 import { and, eq, inArray, like, sql } from 'drizzle-orm'
 import { invoiceCounters, invoices } from '#server/db/schema/invoices'
+import { documents } from '~~/server/db/schema/documents'
 import { getInvoice } from './queries'
 
 export async function finalizeInvoice(id: number) {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await finalizeDraft(id)
-    } catch (error) {
-      if (attempt === 2 || !(error instanceof Error && 'code' in error && error.code === 'SQLITE_BUSY')) {
-        throw error
-      }
-      await setTimeout(50)
-    }
-  }
-}
-
-async function finalizeDraft(id: number) {
   return db.transaction(async (tx) => {
     const invoice = await getInvoice(id, tx)
     if (!invoice) {
       throw createError({ statusCode: 404, message: 'Invoice not found' })
     }
+
     if (invoice.status !== 'draft') {
-      throw createError({ statusCode: 409, message: 'Only drafts can be finalized' })
+      return invoice
     }
 
     const issueDate = today('Europe/Berlin')
@@ -51,7 +39,33 @@ async function finalizeDraft(id: number) {
       status: 'finalized' as const
     }
 
-    await tx.update(invoices).set(details).where(eq(invoices.id, id))
+    await tx.update(invoices).set(details).where(eq(invoices.id, invoice.id))
     return { ...invoice, ...details }
+  })
+}
+
+export async function createInvoiceDocument(id: number, pdf: Buffer) {
+  return db.transaction(async (tx) => {
+    const invoice = await getInvoice(id, tx)
+    if (!invoice) {
+      throw createError({ statusCode: 404, message: 'Invoice not found' })
+    }
+
+    if (invoice.documentId !== null) {
+      return invoice
+    }
+
+    if (invoice.status !== 'finalized') {
+      throw createError({ statusCode: 409, message: 'Only finalized invoices can have a document attached' })
+    }
+
+    const document = await tx.insert(documents).values({
+      filename: `Rechnung_${invoice.number.replace('/', '-')}.pdf`,
+      data: pdf
+    }).returning().get()
+
+    await tx.update(invoices).set({ documentId: document.id }).where(eq(invoices.id, invoice.id))
+
+    return { ...invoice, documentId: document.id }
   })
 }
