@@ -80,10 +80,30 @@ async function finalizeInvoice() {
           {{ invoice.status === 'draft' ? 'Draft invoice' : `Invoice ${invoice.number}` }}
         </h1>
         <InvoicesStatusBadge :status="invoice.status" />
+        <UModal
+          v-if="invoice.source === 'solidtime'"
+          title="Invoice preview"
+          fullscreen
+        >
+          <UButton
+            label="Preview"
+            icon="i-lucide-eye"
+            variant="outline"
+            class="ml-auto"
+            :disabled="hasUnsavedChanges || isFinalizing"
+          />
+          <template #body>
+            <div class="overflow-x-auto">
+              <InvoicesDocument
+                :invoice="invoice"
+                class="mx-auto"
+              />
+            </div>
+          </template>
+        </UModal>
         <UButton
           v-if="invoice.status === 'draft'"
           label="Finalize invoice"
-          class="ml-auto"
           :loading="isFinalizing"
           :disabled="savingProjectId !== undefined || hasUnsavedChanges"
           @click="finalizeInvoice"
