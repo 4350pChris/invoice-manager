@@ -5,9 +5,10 @@ import { today, getLocalTimeZone } from '@internationalized/date'
 
 const { clients } = defineProps<{
   clients: ClientRecord[] | undefined
+  loading: boolean
 }>()
 const emit = defineEmits<{
-  submit: [selection: InvoiceSelection]
+  submit: [selection: InvoiceSelection, close: () => void]
 }>()
 
 const pastMonth = today(getLocalTimeZone()).subtract({ months: 1 })
@@ -17,6 +18,10 @@ const state = shallowRef<Partial<InvoiceSelection>>({
   month: pastMonth.month,
   clientId: undefined
 })
+
+const onlySolidtimeClients = useArrayFilter(() => clients ?? [],
+  ({ billingSource }) => billingSource === 'solidtime'
+)
 </script>
 
 <template>
@@ -25,6 +30,7 @@ const state = shallowRef<Partial<InvoiceSelection>>({
   >
     <UButton
       label="New Invoice"
+      :loading
     />
     <template #content="{ close }">
       <UForm
@@ -32,7 +38,7 @@ const state = shallowRef<Partial<InvoiceSelection>>({
         :schema="invoiceSelectionSchema"
         :state="state"
         class="space-y-4 m-4"
-        @submit="emit('submit', $event.data)"
+        @submit="emit('submit', $event.data, close)"
       >
         <UFormField
           name="clientId"
@@ -40,7 +46,7 @@ const state = shallowRef<Partial<InvoiceSelection>>({
         >
           <USelect
             v-model="state.clientId"
-            :items="clients?.map((c) => ({ label: c.name, value: c.id })) || []"
+            :items="onlySolidtimeClients.map((c) => ({ label: c.name, value: c.id })) || []"
             placeholder="Select Client"
           />
         </UFormField>
@@ -67,12 +73,13 @@ const state = shallowRef<Partial<InvoiceSelection>>({
         <div class="flex justify-end gap-2">
           <UButton
             label="Cancel"
-            variant="text"
+            variant="ghost"
             @click="close()"
           />
           <UButton
             label="Create Invoice"
             type="submit"
+            :loading
           />
         </div>
       </UForm>
