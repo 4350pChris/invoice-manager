@@ -1,0 +1,343 @@
+import type { ImportKind, ExtractedDocument, ExtractedLineItem } from '#shared/schemas/imports'
+import type { PdfPageText, PdfTextItem } from './pdf'
+import { extractPdfText, LINE_TOLERANCE } from './pdf'
+
+const germanMonths: Record<string, number> = {
+  januar: 1,
+  februar: 2,
+  märz: 3,
+  april: 4,
+  mai: 5,
+  juni: 6,
+  juli: 7,
+  august: 8,
+  september: 9,
+  oktober: 10,
+  november: 11,
+  dezember: 12
+}
+
+const hoursPattern = /([\d.,]+) Stunden × ([\d.,]+) €/
+const feePattern = /([\d.,]+) € × (\d+) % Community Fee/
+const directPaymentPattern = /innerhalb von (\d+) Tagen/
+const junicoPaymentPattern = /innerhalb von (\d+) Tagen \(bis zum (\d{2}\.\d{2}\.\d{4})\)/
+
+function parseAmountCents(text: string): number {
+  const value = Number(text.replace(/[^\d.,-]/g, '').replace(',', '.'))
+  if (Number.isNaN(value)) {
+    throw new Error(`Could not parse amount: ${text}`)
+  }
+  return Math.round(value * 100)
+}
+
+function parseHours(text: string): number {
+  const value = Number(text.replace(',', '.'))
+  if (Number.isNaN(value)) {
+    throw new Error(`Could not parse hours: ${text}`)
+  }
+  return value
+}
+
+function parseDateIso(text: string): string {
+  const match = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(text)
+  if (!match || !match[1] || !match[2] || !match[3]) {
+    throw new Error(`Could not parse date: ${text}`)
+  }
+  return `${match[3]}-${match[2]}-${match[1]}`
+}
+
+function parseGermanMonth(name: string): number {
+  const month = germanMonths[name.toLowerCase()]
+  if (!month) {
+    throw new Error(`Could not parse month: ${name}`)
+  }
+  return month
+}
+
+function findLine(pages: PdfPageText[], pattern: RegExp) {
+  for (const page of pages) {
+    const line = page.lines.find(line => pattern.test(line.text))
+    if (line) {
+      return line
+    }
+  }
+  return null
+}
+
+function firstMatch(pages: PdfPageText[], pattern: RegExp): RegExpExecArray {
+  for (const page of pages) {
+    for (const line of page.lines) {
+      const match = pattern.exec(line.text)
+      if (match) {
+        return match
+      }
+    }
+  }
+  throw new Error(`Could not find ${pattern.source} in document`)
+}
+
+function optionalMatch(pages: PdfPageText[], pattern: RegExp): RegExpExecArray | null {
+  for (const page of pages) {
+    for (const line of page.lines) {
+      const match = pattern.exec(line.text)
+      if (match) {
+        return match
+      }
+    }
+  }
+  return null
+}
+
+function group(match: RegExpExecArray, index: number): string {
+  const value = match[index]
+  if (value === undefined) {
+    throw new Error(`Missing capture group ${index} in: ${match[0]}`)
+  }
+  return value
+}
+
+function itemsNear(pages: PdfPageText[], y: number, tolerance: number): PdfTextItem[] {
+  for (const page of pages) {
+    const items = page.items.filter(item => Math.abs(item.y - y) <= tolerance)
+    if (items.length) {
+      return items.sort((a, b) => a.x - b.x)
+    }
+  }
+  return []
+}
+
+function parsePeriodMonthYear(text: string): { year: number, month: number } {
+  const match = /([\p{L}]+) (\d{4})/u.exec(text)
+  if (!match || !match[1] || !match[2]) {
+    throw new Error(`Could not parse billing period: ${text}`)
+  }
+  return { year: Number(match[2]), month: parseGermanMonth(match[1]) }
+}
+
+function parseDirectInvoice(pages: PdfPageText[]): ExtractedDocument {
+  const invoiceNumber = group(firstMatch(pages, /Rechnungsnummer: (\d+\/\d{4})/), 1)
+
+  const firstPage = pages[0]
+  if (!firstPage) {
+    throw new Error('The document has no pages')
+  }
+  const leftItems = firstPage.items.filter(item => item.x < 200).sort((a, b) => b.y - a.y)
+  const numberItem = firstPage.items.find(item => item.text.includes('Rechnungsnummer'))
+  const topItem = leftItems[0]
+  if (!topItem || !numberItem) {
+    throw new Error('Could not find the invoice header')
+  }
+  const recipientItems = leftItems.filter(item => item.y < topItem.y && item.y > numberItem.y)
+  const recipientName = recipientItems[0]
+  if (!recipientName) {
+    throw new Error('Could not find the invoice recipient')
+  }
+  const clientName = recipientName.text
+  const clientAddress = recipientItems.slice(1).map(item => item.text).join('\n')
+
+  const issueDate = parseDateIso(group(firstMatch(pages, /den (\d{2}\.\d{2}\.\d{4})/), 1))
+  const billingPeriod = parsePeriodMonthYear(group(firstMatch(pages, /Rechnung für (\p{L}+) (\d{4})/u), 0))
+
+  const netAmountCents = parseAmountCents(group(firstMatch(pages, /Nettobetrag ([\d.,]+) €/), 1))
+  const vatMatch = firstMatch(pages, /Zzgl\. Umsatzsteuer \((\d+)%\) ([\d.,]+) €/)
+  const vatRateBasisPoints = Number(group(vatMatch, 1)) * 100
+  const vatAmountCents = parseAmountCents(group(vatMatch, 2))
+  const grossAmountCents = parseAmountCents(group(firstMatch(pages, /Bruttobetrag ([\d.,]+) €/), 1))
+
+  const paymentMatch = optionalMatch(pages, directPaymentPattern)
+
+  return {
+    kind: 'direct',
+    invoiceNumber,
+    issueDate,
+    billingPeriod,
+    clientName,
+    clientAddress,
+    vatRateBasisPoints,
+    netAmountCents,
+    vatAmountCents,
+    grossAmountCents,
+    paymentPeriodDays: paymentMatch ? Number(group(paymentMatch, 1)) : null
+  }
+}
+
+function parseJunicoParties(pages: PdfPageText[]) {
+  const firstPage = pages[0]
+  if (!firstPage) {
+    throw new Error('The document has no pages')
+  }
+  const recipientLabel = firstPage.items.find(item => item.text === 'Leistungsempfänger:in')
+  if (!recipientLabel) {
+    throw new Error('Could not find Leistungsempfänger:in')
+  }
+
+  const blockItems = firstPage.items
+    .filter(item => item.x >= 250 && item.x <= 450 && item.y < recipientLabel.y)
+    .sort((a, b) => b.y - a.y)
+  const germanyIndex = blockItems.findIndex(item => item.text === 'Deutschland')
+  const clientBlock = blockItems.slice(0, germanyIndex === -1 ? blockItems.length : germanyIndex + 1)
+  const clientNameItem = clientBlock[0]
+  if (!clientNameItem) {
+    throw new Error('Could not find the invoice recipient')
+  }
+
+  const clientName = clientNameItem.text
+  const clientAddress = clientBlock.slice(1).map(item => item.text).join('\n')
+  const vatItem = firstPage.items.find(item =>
+    item.x > 450 && Math.abs(item.y - clientNameItem.y) <= LINE_TOLERANCE && /^DE\d{9}/.test(item.text))
+
+  return { clientName, clientAddress, clientVatId: vatItem?.text ?? null }
+}
+
+function parseIssueData(pages: PdfPageText[]) {
+  const match = firstMatch(pages, /Leistungszeitraum ([\p{L}]+) (\d{4}) [^,]*, (\d{2}\.\d{2}\.\d{4})/u)
+  return {
+    billingPeriod: { year: Number(group(match, 2)), month: parseGermanMonth(group(match, 1)) },
+    issueDate: parseDateIso(group(match, 3))
+  }
+}
+
+function parseJunicoIncome(pages: PdfPageText[]): ExtractedDocument {
+  const invoiceNumber = group(firstMatch(pages, /Rechnungsnummer (JU-\d+)/), 1)
+  const { clientName, clientAddress, clientVatId } = parseJunicoParties(pages)
+  const { billingPeriod, issueDate } = parseIssueData(pages)
+
+  const netMatch = optionalMatch(pages, /Netto ([\d.,]+) €/)
+  let netAmountCents: number
+  let vatAmountCents: number
+  let grossAmountCents: number
+  let vatRateBasisPoints: number | null
+  let taxTreatmentText: string | null
+
+  if (netMatch) {
+    netAmountCents = parseAmountCents(group(netMatch, 1))
+    const vatMatch = firstMatch(pages, /(\d+) % USt\. ([\d.,]+) €/)
+    vatRateBasisPoints = Number(group(vatMatch, 1)) * 100
+    vatAmountCents = parseAmountCents(group(vatMatch, 2))
+    grossAmountCents = parseAmountCents(group(firstMatch(pages, /Brutto ([\d.,]+) €/), 1))
+    taxTreatmentText = null
+  } else {
+    const grossLine = findLine(pages, /Gesamt ([\d.,]+) €/)
+    if (!grossLine) {
+      throw new Error('Could not find the Gesamt total')
+    }
+    grossAmountCents = parseAmountCents(group(/Gesamt ([\d.,]+) €/.exec(grossLine.text)!, 1))
+    netAmountCents = grossAmountCents
+    vatAmountCents = 0
+    vatRateBasisPoints = null
+    taxTreatmentText = itemsNear(pages, grossLine.y, LINE_TOLERANCE)
+      .filter(item => item.x < 450)
+      .map(item => item.text)
+      .join(' ')
+      .trim() || null
+  }
+
+  const paymentMatch = optionalMatch(pages, junicoPaymentPattern)
+  const paymentPeriodDays = paymentMatch ? Number(group(paymentMatch, 1)) : null
+  const paymentDueDate = paymentMatch ? parseDateIso(group(paymentMatch, 2)) : null
+
+  const hoursLine = findLine(pages, hoursPattern)
+  const hoursItem = hoursLine
+    ? itemsNear(pages, hoursLine.y, LINE_TOLERANCE).find(item => item.x < 250 && hoursPattern.test(item.text))
+    : undefined
+  let lineItem: ExtractedLineItem | null = null
+  if (hoursItem) {
+    const hoursMatch = hoursPattern.exec(hoursItem.text)
+    if (hoursMatch && hoursMatch[1] && hoursMatch[2]) {
+      const descriptionItem = pages[0]?.items
+        .filter(item => item.x < 250 && item.y > hoursItem.y)
+        .sort((a, b) => a.y - b.y)[0]
+      const amountItem = descriptionItem
+        ? pages[0]?.items
+          .filter(item => item.x > 400 && item.y > hoursItem.y && item.y <= descriptionItem.y)
+          .sort((a, b) => a.x - b.x)[0]
+        : undefined
+      if (descriptionItem && amountItem) {
+        lineItem = {
+          description: descriptionItem.text,
+          hours: parseHours(hoursMatch[1]),
+          rateCents: parseAmountCents(hoursMatch[2]),
+          amountCents: parseAmountCents(amountItem.text)
+        }
+      }
+    }
+  }
+
+  return {
+    kind: 'junico-income',
+    invoiceNumber,
+    issueDate,
+    billingPeriod,
+    clientName,
+    clientAddress,
+    clientVatId,
+    vatRateBasisPoints,
+    netAmountCents,
+    vatAmountCents,
+    grossAmountCents,
+    taxTreatmentText,
+    paymentPeriodDays,
+    paymentDueDate,
+    lineItem
+  }
+}
+
+function parseJunicoFee(pages: PdfPageText[]): ExtractedDocument {
+  const invoiceNumber = group(firstMatch(pages, /Rechnungsnummer (\d+)/), 1)
+  const relatedMatch = optionalMatch(pages, /Community Fee zur Rechnung (JU-\d+)/)
+  const { billingPeriod, issueDate } = parseIssueData(pages)
+
+  const feeMatch = firstMatch(pages, feePattern)
+  const netAmountCents = parseAmountCents(group(firstMatch(pages, /Netto ([\d.,]+) €/), 1))
+  const vatMatch = firstMatch(pages, /(\d+) % USt\. ([\d.,]+) €/)
+  const vatAmountCents = parseAmountCents(group(vatMatch, 2))
+  const grossAmountCents = parseAmountCents(group(firstMatch(pages, /Brutto ([\d.,]+) €/), 1))
+  const payoutMatch = optionalMatch(pages, /überweisen wir dir ([\d.,]+) €/)
+
+  return {
+    kind: 'junico-fee',
+    invoiceNumber,
+    relatedInvoiceNumber: relatedMatch ? group(relatedMatch, 1) : null,
+    issueDate,
+    billingPeriod,
+    feeBaseCents: parseAmountCents(group(feeMatch, 1)),
+    feePercent: Number(group(feeMatch, 2)),
+    netAmountCents,
+    vatAmountCents,
+    grossAmountCents,
+    expectedPayoutCents: payoutMatch ? parseAmountCents(group(payoutMatch, 1)) : null
+  }
+}
+
+export function detectImportKind(pages: PdfPageText[]): ImportKind | null {
+  const firstPage = pages[0]
+  if (!firstPage) {
+    return null
+  }
+  const firstPageText = firstPage.lines.map(line => line.text).join('\n')
+  if (/Community Fee/.test(firstPageText)) {
+    return 'junico-fee'
+  }
+  if (/Honorar/.test(firstPageText) && /Leistungsempfänger:in/.test(firstPageText)) {
+    return 'junico-income'
+  }
+  if (/Rechnungsnummer: \d+\/\d{4}/.test(firstPageText) && /Nettobetrag/.test(firstPageText)) {
+    return 'direct'
+  }
+  return null
+}
+
+export async function extractDocument(data: Buffer): Promise<ExtractedDocument> {
+  const pages = await extractPdfText(data)
+  const kind = detectImportKind(pages)
+  if (kind === 'junico-fee') {
+    return parseJunicoFee(pages)
+  }
+  if (kind === 'junico-income') {
+    return parseJunicoIncome(pages)
+  }
+  if (kind === 'direct') {
+    return parseDirectInvoice(pages)
+  }
+  throw new Error('Unrecognized invoice document')
+}

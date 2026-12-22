@@ -30,6 +30,7 @@
     "drizzle-orm": "^0.45.4",
     "nodemailer": "^10.6.8",
     "nuxt": "^4.7.1",
+    "pdfjs-dist": "^6.5.438",
     "playwright": "^1.66.1",
     "tailwindcss": "^4.3.5",
     "up-fetch": "^2.6.3",
