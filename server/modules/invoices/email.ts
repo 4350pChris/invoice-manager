@@ -4,9 +4,10 @@ import { invoices } from '#server/db/schema/invoices'
 import { documents } from '#server/db/schema/documents'
 import { invoiceEmails } from '#server/db/schema/invoice-emails'
 import { createSmtpClient } from '#server/integrations/smtp/client'
+import type { InvoiceEmail } from '#shared/schemas/invoices'
 import { getInvoice } from './queries'
 
-export async function sendInvoice(id: number) {
+export async function sendInvoice(id: number, message: InvoiceEmail) {
   const smtp = createSmtpClient()
   const invoice = await getInvoice(id)
   if (!invoice) {
@@ -15,7 +16,7 @@ export async function sendInvoice(id: number) {
   if (invoice.source === 'solidtime' && invoice.status === 'sent') {
     return invoice
   }
-  if (invoice.source !== 'solidtime' || invoice.status !== 'finalized' || invoice.documentId === null || !invoice.client.invoiceRecipientEmail) {
+  if (invoice.source !== 'solidtime' || invoice.status !== 'finalized' || invoice.documentId === null) {
     throw createError({ statusCode: 409, message: 'Invoice is not ready to send' })
   }
 
@@ -24,13 +25,9 @@ export async function sendInvoice(id: number) {
     throw createError({ statusCode: 404, message: 'Invoice PDF not found' })
   }
 
-  const period = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-    .format(new Date(Date.UTC(invoice.billingPeriod.year, invoice.billingPeriod.month - 1)))
   const email = await db.insert(invoiceEmails).values({
     invoiceId: id,
-    recipient: invoice.client.invoiceRecipientEmail,
-    subject: `Rechnung für ${period}`,
-    body: `Anbei die Rechnung für ${period}`,
+    ...message,
     createdAt: new Date().toISOString(),
     status: 'pending'
   }).onConflictDoNothing().returning().get()

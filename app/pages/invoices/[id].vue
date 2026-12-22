@@ -113,6 +113,11 @@ async function finalizeInvoice() {
           label="PDF"
           icon="i-lucide-file-text"
         />
+        <InvoicesSendModal
+          v-if="invoice.source === 'solidtime' && invoice.status === 'finalized' && invoice.documentId !== null"
+          :invoice="invoice"
+          @sent="invoice = $event"
+        />
         <UButton
           v-if="invoice.source === 'solidtime' && (invoice.status === 'draft' || (invoice.status === 'finalized' && invoice.documentId === null))"
           :label="invoice.status === 'draft' ? 'Finalize invoice' : 'Generate PDF'"

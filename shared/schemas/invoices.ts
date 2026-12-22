@@ -83,6 +83,14 @@ export const invoiceSchema = z.discriminatedUnion('status', [
   /^[1-9]\d*\/\d{4}$/.test(invoice.number) && invoice.paymentDueDate !== null
 ), 'Generated invoices require a direct invoice number and payment due date')
 
+export const invoiceEmailSchema = z.object({
+  recipient: z.email(),
+  subject: z.string().trim().min(1),
+  body: z.string().trim().min(1)
+})
+
+export type InvoiceEmail = z.infer<typeof invoiceEmailSchema>
+
 export const invoiceRecordSchema = invoiceSchema.and(z.object({
   id: z.int().positive(),
   documentId: z.int().positive().nullable()
