@@ -25,18 +25,10 @@ export async function sendInvoice(id: number, message: InvoiceEmail) {
     throw createError({ statusCode: 404, message: 'Invoice PDF not found' })
   }
 
-  const email = await db.insert(invoiceEmails).values({
+  const email = {
     invoiceId: id,
     ...message,
-    createdAt: new Date().toISOString(),
-    status: 'pending'
-  }).onConflictDoNothing().returning().get()
-  if (!email) {
-    const currentInvoice = await getInvoice(id)
-    if (currentInvoice?.status === 'sent') {
-      return currentInvoice
-    }
-    throw createError({ statusCode: 409, message: 'Invoice email delivery is pending or uncertain' })
+    createdAt: new Date().toISOString()
   }
 
   const result = await smtp.sendMail({
@@ -46,13 +38,12 @@ export async function sendInvoice(id: number, message: InvoiceEmail) {
     attachments: [{ filename: document.filename, content: document.data }]
   }).catch(async (error: unknown) => {
     const errorCode = error instanceof Error && 'code' in error ? String(error.code) : 'UNKNOWN'
-    const status = ['EAUTH', 'EENVELOPE'].includes(errorCode) ? 'failed' : 'unknown'
-    await db.update(invoiceEmails).set({ status, errorCode }).where(eq(invoiceEmails.id, email.id))
-    throw createError({ statusCode: 502, message: status === 'failed' ? 'Invoice email failed' : 'Invoice email delivery is uncertain' })
+    await db.insert(invoiceEmails).values({ ...email, status: 'failed', errorCode })
+    throw createError({ statusCode: 502, message: 'Invoice email failed' })
   })
 
   await db.batch([
-    db.update(invoiceEmails).set({ status: 'sent', messageId: result.messageId }).where(eq(invoiceEmails.id, email.id)),
+    db.insert(invoiceEmails).values({ ...email, status: 'sent', messageId: result.messageId }),
     db.update(invoices).set({ status: 'sent' }).where(eq(invoices.id, id))
   ])
   return { ...invoice, status: 'sent' as const }

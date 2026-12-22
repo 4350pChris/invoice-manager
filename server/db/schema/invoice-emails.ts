@@ -1,5 +1,4 @@
-import { sql } from 'drizzle-orm'
-import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { invoices } from './invoices'
 
 export const invoiceEmails = sqliteTable('invoice_emails', {
@@ -9,9 +8,7 @@ export const invoiceEmails = sqliteTable('invoice_emails', {
   subject: text().notNull(),
   body: text().notNull(),
   createdAt: text().notNull(),
-  status: text({ enum: ['pending', 'sent', 'failed', 'unknown'] }).notNull(),
+  status: text({ enum: ['sent', 'failed'] }).notNull(),
   messageId: text(),
   errorCode: text()
-}, table => [
-  uniqueIndex('invoice_emails_active').on(table.invoiceId).where(sql`${table.status} IN ('pending', 'sent', 'unknown')`)
-])
+})
