@@ -1,7 +1,9 @@
 import { chromium } from 'playwright'
 
 export async function renderInvoicePdf(url: string) {
-  const browser = await chromium.launch()
+  // The Chromium sandbox needs extra kernel settings that the deployment
+  // container does not provide. Rendering does not need it.
+  const browser = await chromium.launch({ chromiumSandbox: false })
   try {
     const page = await browser.newPage()
     const response = await page.goto(url)

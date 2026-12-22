@@ -16,6 +16,7 @@ The repository already uses Nuxt 4, Vue 3, Nuxt UI 4, TypeScript, pnpm and Vites
 - Connect the application to that external network. Store the SQLite database in a persistent volume. Do not publish application ports to the public internet.
 - The first release is a single-user application with no built-in authentication or user management. Access is restricted by the existing Tailscale deployment.
 - Database and document backups are managed outside the application. The external backup process must include a consistent SQLite database backup, which includes the stored PDF documents. The first release does not include backup or restore functions in the application or a backup service in Docker Compose.
+- The multi-stage `Dockerfile` builds the application inside the container and installs Chromium through Playwright in the runtime stage. Following the NuxtHub Docker deployment guidance, database migrations are applied after deployment with the official `npx nuxt db migrate` command through the one-shot `migrate` Compose service (`docker compose run --rm migrate`). The Chromium sandbox is disabled for PDF rendering because the container does not provide the kernel settings it needs.
 
 ## Proposed architecture and libraries
 

@@ -1,0 +1,43 @@
+services:
+  app:
+    build: .
+    restart: always
+    networks:
+      - tailscale
+    volumes:
+      - app-data:/data
+    environment:
+      LIBSQL_URL: file:/data/invoice-manager.db
+    env_file:
+      - .env
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.invoices-secure.entrypoints=https"
+      - "traefik.http.routers.invoices-secure.rule=Host(`invoices.ts.example.com`)"
+      - "traefik.http.routers.invoices-secure.tls=true"
+      - "traefik.http.routers.invoices-secure.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.invoices-secure.service=invoices"
+      - "traefik.http.services.invoices.loadbalancer.server.port=3000"
+      - "traefik.docker.network=tailscale-traefik_tailscale"
+      - "tailscale=true"
+
+  # One-shot database migration tool: docker compose run --rm migrate
+  migrate:
+    build:
+      context: .
+      target: build
+    profiles:
+      - tools
+    volumes:
+      - app-data:/data
+    environment:
+      LIBSQL_URL: file:/data/invoice-manager.db
+    command: ["node_modules/.bin/nuxt-db", "migrate"]
+
+networks:
+  tailscale:
+    external: true
+    name: tailscale-traefik_tailscale
+
+volumes:
+  app-data:
