@@ -131,6 +131,8 @@ async function createClient(settings: Client) {
           @save="saveClient(client.id, $event)"
         />
       </UCard>
+
+      <InvoicesNumberingSettings />
     </div>
   </UContainer>
 </template>
