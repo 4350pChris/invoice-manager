@@ -1,6 +1,6 @@
 # Invoice Manager specifications
 
-Status: Business rules and milestone order agreed. Final plan review pending. Implementation has not started.
+Status: Milestone 1 (invoice automation) is complete and verified on 2026-12-22. Milestone 2 (historical data) is next.
 
 The application is the central record of invoices and financial data across clients. It will generate invoices from Solidtime for explicitly linked clients, initially Beispiel, import historical direct and Junico income and expense documents, and provide a financial dashboard for future tax functions.
 
