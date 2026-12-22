@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { today } from '@internationalized/date'
 import type { TableColumn } from '@nuxt/ui'
-import type { InvoiceSelection, ProjectRow } from '#shared/schemas/invoices'
+import { invoicePaymentSchema, type InvoiceSelection, type ProjectRow } from '#shared/schemas/invoices'
 
 const { id } = useRoute().params
 const { data: invoice, error, refresh } = await useFetch(`/api/invoices/${id}`)
@@ -38,6 +39,14 @@ const { execute: regenerateInvoice, loading: isRegenerating } = useMutation(asyn
 }, {
   success: 'Draft regenerated',
   error: 'Could not regenerate draft'
+})
+
+const payment = reactive({ paymentDate: today('Europe/Berlin').toString() })
+const { execute: markAsPaid, loading: isMarkingPaid } = useMutation(async () => {
+  invoice.value = await $fetch(`/api/invoices/${id}/pay`, { method: 'POST', body: payment })
+}, {
+  success: 'Invoice marked as paid',
+  error: 'Could not mark invoice as paid'
 })
 
 const { execute: deleteInvoice, loading: isDeleting } = useMutation(async () => {
@@ -107,6 +116,39 @@ const { execute: deleteInvoice, loading: isDeleting } = useMutation(async () => 
           :invoice="invoice"
           @sent="invoice = $event"
         />
+        <UModal
+          v-if="invoice.status === 'sent'"
+          title="Mark as paid"
+        >
+          <UButton
+            label="Mark as paid"
+            icon="i-lucide-check"
+          />
+          <template #body>
+            <UForm
+              :schema="invoicePaymentSchema"
+              :state="payment"
+              class="space-y-4"
+              @submit="markAsPaid"
+            >
+              <UFormField
+                label="Payment date"
+                name="paymentDate"
+              >
+                <UInput
+                  v-model="payment.paymentDate"
+                  type="date"
+                  class="w-full"
+                />
+              </UFormField>
+              <UButton
+                type="submit"
+                label="Save payment"
+                :loading="isMarkingPaid"
+              />
+            </UForm>
+          </template>
+        </UModal>
         <UButton
           v-if="invoice.source === 'solidtime' && (invoice.status === 'draft' || (invoice.status === 'finalized' && invoice.documentId === null))"
           :label="invoice.status === 'draft' ? 'Finalize invoice' : 'Generate PDF'"
