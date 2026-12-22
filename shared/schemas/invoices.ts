@@ -10,6 +10,11 @@ const billingPeriodSchema = z.object({
   month: z.int().min(1).max(12)
 })
 
+export const invoiceNumberingSchema = z.object({
+  year: z.coerce.number().int().min(1000).max(9999),
+  nextSequence: z.int().positive()
+})
+
 export const invoiceSelectionSchema = billingPeriodSchema.extend({
   clientId: z.int().positive()
 })

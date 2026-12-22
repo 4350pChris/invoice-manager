@@ -1,9 +1,10 @@
 import { today } from '@internationalized/date'
 import { db } from '@nuxthub/db'
-import { and, eq, inArray, like, sql } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { invoiceCounters, invoices } from '#server/db/schema/invoices'
 import { documents } from '~~/server/db/schema/documents'
 import { getInvoice } from './queries'
+import { getNextInvoiceSequence } from './numbering'
 
 export async function finalizeInvoice(id: number) {
   return db.transaction(async (tx) => {
@@ -19,18 +20,9 @@ export async function finalizeInvoice(id: number) {
     const issueDate = today('Europe/Berlin')
     const { year } = issueDate
 
-    const nextSequence = tx.select({
-      nextSequence: sql<number>`coalesce(max(cast(${invoices.number} as integer)), 0) + 1`
-    }).from(invoices).where(and(
-      inArray(invoices.source, ['solidtime', 'direct']),
-      like(invoices.number, `%/${year}`)
-    ))
-
-    const { lastSequence } = await tx.insert(invoiceCounters).values({ year, lastSequence: sql`(${nextSequence})` })
-      .onConflictDoUpdate({
-        target: invoiceCounters.year,
-        set: { lastSequence: sql`max(${invoiceCounters.lastSequence} + 1, excluded.lastSequence)` }
-      }).returning().get()
+    const lastSequence = await getNextInvoiceSequence(year, tx)
+    await tx.insert(invoiceCounters).values({ year, lastSequence })
+      .onConflictDoUpdate({ target: invoiceCounters.year, set: { lastSequence } })
 
     const details = {
       number: `${lastSequence}/${year}`,
