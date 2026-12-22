@@ -6,7 +6,7 @@ The user starts invoice creation manually. Automatic monthly draft creation is a
 
 1. Select a client with Solidtime billing and a billing month. The default month is the previous calendar month. Beispiel is the initial Solidtime-linked client.
 2. Get work durations and tasks from Solidtime for the selected client and period.
-3. Group work by Solidtime project. Generate an activity description from its tasks. Let the user edit the description.
+3. Group work by Solidtime project.
 4. Calculate the invoice amounts. Let the user review and edit the draft.
 5. Finalize the invoice.
 6. Generate a single PDF containing the invoice followed by a German detailed work report from the saved time entries.
@@ -20,7 +20,6 @@ The user starts invoice creation manually. Automatic monthly draft creation is a
 - Use Solidtime projects as invoice row groups. The example contains Backend, Frontend, Code Supervision and Dev Ops.
 - Import only completed billable time for the Solidtime client ID mapped to the selected application client. Use `Europe/Berlin` for calendar month boundaries and the current date. Assign each entry to the month in which it starts, as Solidtime does. Use its recorded duration in full. Group durations by project.
 - Preserve the exact duration in seconds. Sum the exact durations for each project, then round the project total to the nearest minute. Use the rounded project duration to calculate the invoice row amount and display its hours and minutes.
-- Generate the initial activity description for each project from its Solidtime task names. For an entry without a task, use its description if available. Combine duplicate names or descriptions, sum their durations, sort by total duration in descending order and join the values with commas. The user must be able to edit the result before finalization.
 - Generate invoices for clients that explicitly use Solidtime as their billing source. Beispiel is the only such client initially. Configure one hourly rate per Solidtime-billed client, used for all its project rows. The example rate is 40,00 EUR per hour. Configure its VAT rate separately, because it can change over time. Do not define business-wide default rates or per-project rate overrides.
 - Junico clients remain managed in Junico. Import their financial data, including invoices with no VAT. The sample invoice for Muster-Tech GmbH states an exemption for teaching services under § 4 Nr. 21 UStG. Preserve the VAT amount and the original tax treatment stated on each document. The associated Junico Community Fee can have VAT even when the income invoice is exempt.
 - Preserve the German invoice layout from [10_Oktober.pages](../examples/10_Oktober.pages). HTML-to-PDF generation is approved if the layout is preserved.
@@ -39,10 +38,10 @@ The matching exported document is `examples/direct-october.pdf`. Its first page 
 - Right-aligned issue location and date, such as `Stuttgart, den 03.11.2026`.
 - Bold title in the format `Rechnung für Oktober 2026`.
 - German salutation and introduction.
-- Six table columns: Projekt, Stunden, Minuten, Tätigkeit, Stundensatz, Vergütung.
+- Five table columns: Projekt, Stunden, Minuten, Stundensatz, Vergütung.
 - Totals: Nettobetrag, Zzgl. Umsatzsteuer (19%), Bruttobetrag, with horizontal rules around the gross amount.
 - Payment instructions, payment period, bank name, IBAN, BIC and closing text. Preserve the wording and position from the example.
-- Format dates and monetary amounts as in the German example. Support additional project rows and longer descriptions.
+- Format dates and monetary amounts as in the German example. Support additional project rows and longer values.
 
 ## Calculation reference
 
@@ -82,7 +81,7 @@ Initial configuration: Beispiel uses `solidtime`; Musterfirma and Muster-Tech us
 
 Every client requires an explicit billing source.
 
-Invoice data: number, issue date, billing period, copies of business and client details, project rows, saved time entries with task names and descriptions, editable activity descriptions, durations, rates, amounts, currency, VAT and tax treatment, payment due date, status, documents and email history. Imported Junico fees also retain the related income invoice number, fee base, fee percentage and expected payout when stated.
+Invoice data: number, issue date, billing period, copies of business and client details, project rows, saved time entries with task names and descriptions, durations, rates, amounts, currency, VAT and tax treatment, payment due date, status, documents and email history. Imported Junico fees also retain the related income invoice number, fee base, fee percentage and expected payout when stated.
 
 ## Invoice lifecycle
 

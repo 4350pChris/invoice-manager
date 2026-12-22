@@ -49,7 +49,7 @@ All four example PDFs are A4 documents with extractable text and no embedded fil
 
 ### Direct invoice parser
 
-- Identify `Rechnungsnummer`, `Rechnung für {month} {year}`, and the totals labeled `Nettobetrag`, `Umsatzsteuer` and `Bruttobetrag`. Extract the recipient, issue date, payment period and project rows, including wrapped activity descriptions and rates.
+- Identify `Rechnungsnummer`, `Rechnung für {month} {year}`, and the totals labeled `Nettobetrag`, `Umsatzsteuer` and `Bruttobetrag`. Extract the recipient, issue date, payment period and project rows, including rates.
 - The example contains the invoice on page 1, an almost empty second invoice page, and a five-page Solidtime **Detailed Report** starting on page 3. Use the invoice pages for the invoice number and accounting amounts. Preserve the appended report as part of the original PDF. Do not treat report costs as additional invoice amounts.
 - The report shows a total duration of 68:40:54 and a total cost of 2506,88 EUR. The invoice shows 68 h 41 min and 2747,33 EUR net. These are distinct source values. Preserve each if extracted; use the invoice amounts for financial history.
 

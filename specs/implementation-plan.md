@@ -89,7 +89,7 @@ Use English for all application interface text. Generate invoices and email cont
 
 - Dashboard: show revenue (net invoice amounts), expenses, cash received (direct payments and Junico payouts), outstanding invoice amounts and recorded billable hours. Include a monthly revenue and expense chart, a revenue breakdown by client, and year, month and client filters. Group output VAT and confirmed deductible input VAT in a separate tax section. Keep the primary view focused on finances. Use invoice amounts for revenue and expenses, and payment dates for cash received. Preserve the distinction between an invoice amount and a Junico bank payout.
 - Invoice history: list, filter, inspect and download previous invoices and documents. Support assisted import of historical PDFs, field extraction, review, corrections and bulk approval of valid documents as defined in the business rules.
-- New invoice: select a Solidtime-billed client and month, import work through its mapped client ID, edit activity descriptions, preview calculations, finalize and send.
+- New invoice: select a Solidtime-billed client and month, import work through its mapped client ID, preview calculations, finalize and send.
 - Settings: business details, clients, billing sources, Solidtime client mapping, rates and numbering. The Solidtime client selector obtains the available clients through the backend.
 
 ## Implementation milestones
@@ -102,8 +102,8 @@ The user approved the following order. Stages 1 and 2 are complete. Stage 3 is i
 |---|---|---|
 | 1 | Verify Solidtime integration | Import Beispiel work for a selected month and verify the exact recorded durations. |
 | 2 | Persistence and settings | Configure SQLite and NuxtHub. Save and retrieve business and client settings, billing sources and explicit Solidtime client mappings. Verify that only Solidtime-billed clients can supply data for generated invoices. |
-| 3 | Invoice drafts | Import projects and tasks, edit activity descriptions, calculate amounts and save drafts. Verify number allocation and calendar boundaries. |
-| 4 | Invoice template | Generate an A4 PDF that preserves the October Pages layout. Verify the layout with the reference and with longer descriptions. |
+| 3 | Invoice drafts | Import projects and tasks, calculate amounts and save drafts. Verify number allocation and calendar boundaries. |
+| 4 | Invoice template | Generate an A4 PDF that preserves the October Pages layout. Verify the layout with the reference and with additional project rows. |
 | 5 | Work report | Render the detailed work report from saved time entries after the invoice in a single PDF. Store the PDF and verify the page order and totals. |
 | 6 | Email | Show the final PDF, send it on user action and record delivery status. Verify failure and duplicate-send handling. |
 

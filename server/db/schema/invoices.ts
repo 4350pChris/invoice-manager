@@ -46,7 +46,6 @@ export const invoiceRows = sqliteTable('invoice_rows', {
   projectName: text().notNull(),
   durationSeconds: integer().notNull(),
   durationMinutes: integer().notNull(),
-  description: text().notNull(),
   netAmountCents: integer().notNull()
 }, table => [primaryKey({ columns: [table.invoiceId, table.projectId] })])
 

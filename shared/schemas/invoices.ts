@@ -29,7 +29,6 @@ export const projectRowSchema = z.object({
   projectName: z.string().nonempty(),
   durationSeconds,
   durationMinutes: z.int().nonnegative(),
-  description: z.string(),
   netAmountCents: amountCents,
   timeEntries: z.array(timeEntrySchema)
 })

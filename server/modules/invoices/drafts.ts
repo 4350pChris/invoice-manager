@@ -1,5 +1,5 @@
 import { db } from '@nuxthub/db'
-import { and, eq, exists } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { business } from '#server/db/schema/business'
 import { clients } from '#server/db/schema/clients'
 import { clientSchema } from '#shared/schemas/clients'
@@ -69,28 +69,4 @@ export async function createInvoiceDraft(clientId: number, year: number, month: 
 
     return invoice
   })
-}
-
-export async function updateDraftDescription(id: number, projectId: string, description: string) {
-  const draft = db.select({ id: invoices.id }).from(invoices)
-    .where(and(eq(invoices.id, id), eq(invoices.status, 'draft')))
-
-  const updated = await db.update(invoiceRows).set({ description }).where(and(
-    eq(invoiceRows.invoiceId, id),
-    eq(invoiceRows.projectId, projectId),
-    exists(draft)
-  )).returning({ projectId: invoiceRows.projectId }).get()
-
-  const invoice = await getInvoice(id)
-  if (!invoice) {
-    throw createError({ statusCode: 404, message: 'Invoice not found' })
-  }
-  if (updated) {
-    return invoice
-  }
-  if (invoice.status !== 'draft') {
-    throw createError({ statusCode: 409, message: 'Only drafts can be edited' })
-  }
-
-  throw createError({ statusCode: 404, message: 'Project row not found' })
 }

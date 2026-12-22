@@ -31,28 +31,14 @@ export function groupProjectRows(entries: SolidtimeTimeEntry[], projects: Solidt
       }
     })
 
-    const activities = new Map<string, number>()
-    for (const entry of timeEntries) {
-      const description = (entry.taskName ?? entry.description)?.trim()
-      if (description) {
-        activities.set(description, (activities.get(description) ?? 0) + entry.durationSeconds)
-      }
-    }
-
     const durationSeconds = timeEntries.reduce((total, entry) => total + entry.durationSeconds, 0)
-
-    const description = Array.from(activities)
-      .sort((a, b) => b[1] - a[1])
-      .map(([name]) => name)
-      .join(', ')
 
     return {
       projectId: project.id,
       projectName: project.name,
       durationSeconds,
       durationMinutes: Math.round(durationSeconds / 60),
-      timeEntries,
-      description
+      timeEntries
     }
   })
 }

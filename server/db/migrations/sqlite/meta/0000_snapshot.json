@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "9f8e0f25-ee25-4d4c-bf28-7054cd87fadf",
+  "id": "316e163f-fe7b-4006-9b40-5d637625974a",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "business_settings": {
@@ -227,6 +227,102 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "invoice_emails": {
+      "name": "invoice_emails",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "invoiceId": {
+          "name": "invoiceId",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "recipient": {
+          "name": "recipient",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "subject": {
+          "name": "subject",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "createdAt": {
+          "name": "createdAt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "messageId": {
+          "name": "messageId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "errorCode": {
+          "name": "errorCode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "invoice_emails_active": {
+          "name": "invoice_emails_active",
+          "columns": [
+            "invoiceId"
+          ],
+          "isUnique": true,
+          "where": "\"invoice_emails\".\"status\" IN ('pending', 'sent', 'unknown')"
+        }
+      },
+      "foreignKeys": {
+        "invoice_emails_invoiceId_invoices_id_fk": {
+          "name": "invoice_emails_invoiceId_invoices_id_fk",
+          "tableFrom": "invoice_emails",
+          "tableTo": "invoices",
+          "columnsFrom": [
+            "invoiceId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "invoice_rows": {
       "name": "invoice_rows",
       "columns": {
@@ -261,13 +357,6 @@
         "durationMinutes": {
           "name": "durationMinutes",
           "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false

@@ -5,20 +5,13 @@ import type { ProjectRow } from '#shared/schemas/invoices'
 const { id } = useRoute().params
 const { data: invoice, error, refresh } = await useFetch(`/api/invoices/${id}`)
 const toast = useToast()
-const savingProjectId = ref<string>()
 const isFinalizing = ref(false)
-const descriptions = ref<Record<string, string>>(
-  Object.fromEntries(invoice.value?.rows.map(row => [row.projectId, row.description]) ?? [])
-)
-
-const hasUnsavedChanges = computed(() => invoice.value?.status === 'draft' && invoice.value.rows.some(row => descriptions.value[row.projectId] !== row.description))
 
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR' })
 const formatAmount = (cents: number) => currency.format(cents / 100)
 
 const columns: TableColumn<ProjectRow>[] = [
   { accessorKey: 'projectName', header: 'Project' },
-  { accessorKey: 'description', header: 'Activity' },
   {
     accessorKey: 'durationMinutes',
     header: 'Time',
@@ -27,24 +20,10 @@ const columns: TableColumn<ProjectRow>[] = [
   {
     accessorKey: 'netAmountCents',
     header: 'Net amount',
+    meta: { class: { td: 'text-right', th: 'text-right' } },
     cell: ({ row }) => formatAmount(row.original.netAmountCents)
   }
 ]
-
-async function saveDescription(projectId: string) {
-  savingProjectId.value = projectId
-  try {
-    invoice.value = await $fetch(`/api/invoices/${id}/rows/${projectId}`, {
-      method: 'PATCH',
-      body: { description: descriptions.value[projectId] }
-    })
-    toast.add({ title: 'Activity saved', color: 'success' })
-  } catch {
-    toast.add({ title: 'Could not save activity', color: 'error' })
-  } finally {
-    savingProjectId.value = undefined
-  }
-}
 
 async function finalizeInvoice() {
   isFinalizing.value = true
@@ -91,7 +70,7 @@ async function finalizeInvoice() {
             icon="i-lucide-eye"
             variant="outline"
             class="ml-auto"
-            :disabled="hasUnsavedChanges || isFinalizing"
+            :disabled="isFinalizing"
           />
           <template #body>
             <div class="overflow-x-auto space-y-4">
@@ -122,17 +101,9 @@ async function finalizeInvoice() {
           v-if="invoice.source === 'solidtime' && (invoice.status === 'draft' || (invoice.status === 'finalized' && invoice.documentId === null))"
           :label="invoice.status === 'draft' ? 'Finalize invoice' : 'Generate PDF'"
           :loading="isFinalizing"
-          :disabled="savingProjectId !== undefined || hasUnsavedChanges"
           @click="finalizeInvoice"
         />
       </div>
-
-      <p
-        v-if="invoice.status === 'draft' && hasUnsavedChanges"
-        class="text-sm text-muted"
-      >
-        Save activity changes before finalizing.
-      </p>
 
       <div class="grid gap-6 md:grid-cols-2">
         <UCard>
@@ -186,32 +157,7 @@ async function finalizeInvoice() {
           :data="invoice.rows"
           :columns="columns"
           empty="No work data available"
-        >
-          <template #description-cell="{ row }">
-            <div
-              v-if="invoice.status === 'draft'"
-              class="gap-2 flex flex-col items-end"
-            >
-              <UTextarea
-                v-model="descriptions[row.original.projectId]"
-                :aria-label="`Activity for ${row.original.projectName}`"
-                :disabled="isFinalizing || savingProjectId === row.original.projectId"
-                class="w-full"
-              />
-              <UButton
-                label="Save"
-                size="sm"
-                :loading="savingProjectId === row.original.projectId"
-                :disabled="isFinalizing || savingProjectId !== undefined"
-                @click="saveDescription(row.original.projectId)"
-              />
-            </div>
-            <span
-              v-else
-              class="whitespace-normal"
-            >{{ row.original.description }}</span>
-          </template>
-        </UTable>
+        />
         <template #footer>
           <dl class="ml-auto grid max-w-xs grid-cols-2 gap-2">
             <dt>Net</dt>

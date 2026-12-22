@@ -36,16 +36,16 @@ CROSS JOIN clients c
 WHERE c.name = 'Demo client (UI test)' AND c.billingSource = 'pdf'
   AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.clientId = c.id AND i.year = f.year AND i.month = f.month);
 
-WITH projects(projectId, projectName, description) AS (
+WITH projects(projectId, projectName) AS (
   VALUES
-    ('00000000-0000-4000-8000-000000000002', 'Backend', 'API development, Bugfixing'),
-    ('00000000-0000-4000-8000-000000000003', 'Frontend', 'UI implementation, Reviews')
+    ('00000000-0000-4000-8000-000000000002', 'Backend'),
+    ('00000000-0000-4000-8000-000000000003', 'Frontend')
 )
-INSERT OR IGNORE INTO invoice_rows (invoiceId, projectId, projectName, durationSeconds, durationMinutes, description, netAmountCents)
+INSERT OR IGNORE INTO invoice_rows (invoiceId, projectId, projectName, durationSeconds, durationMinutes, netAmountCents)
 SELECT i.id, p.projectId, p.projectName,
   (i.netAmountCents / i.hourlyRateCents / 2) * 3600,
   (i.netAmountCents / i.hourlyRateCents / 2) * 60,
-  p.description, i.netAmountCents / 2
+  i.netAmountCents / 2
 FROM invoices i
 JOIN clients c ON c.id = i.clientId
 CROSS JOIN projects p

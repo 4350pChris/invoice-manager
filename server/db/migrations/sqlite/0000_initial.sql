@@ -46,13 +46,31 @@ CREATE TABLE `documents` (
 	`data` blob NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE `invoice_counters` (
+	`year` integer PRIMARY KEY NOT NULL,
+	`lastSequence` integer NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE `invoice_emails` (
+	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	`invoiceId` integer NOT NULL,
+	`recipient` text NOT NULL,
+	`subject` text NOT NULL,
+	`body` text NOT NULL,
+	`createdAt` text NOT NULL,
+	`status` text NOT NULL,
+	`messageId` text,
+	`errorCode` text,
+	FOREIGN KEY (`invoiceId`) REFERENCES `invoices`(`id`) ON UPDATE no action ON DELETE no action
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `invoice_emails_active` ON `invoice_emails` (`invoiceId`) WHERE "invoice_emails"."status" IN ('pending', 'sent', 'unknown');--> statement-breakpoint
 CREATE TABLE `invoice_rows` (
 	`invoiceId` integer NOT NULL,
 	`projectId` text NOT NULL,
 	`projectName` text NOT NULL,
 	`durationSeconds` integer NOT NULL,
 	`durationMinutes` integer NOT NULL,
-	`description` text NOT NULL,
 	`netAmountCents` integer NOT NULL,
 	PRIMARY KEY(`invoiceId`, `projectId`),
 	FOREIGN KEY (`invoiceId`) REFERENCES `invoices`(`id`) ON UPDATE no action ON DELETE cascade
@@ -105,8 +123,3 @@ CREATE TABLE `invoices` (
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `invoices_number_unique` ON `invoices` (`number`);
---> statement-breakpoint
-CREATE TABLE `invoice_counters` (
-	`year` integer PRIMARY KEY NOT NULL,
-	`lastSequence` integer NOT NULL
-);

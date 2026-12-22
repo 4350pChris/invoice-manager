@@ -58,19 +58,17 @@ const billingPeriod = computed(() => new Intl.DateTimeFormat('de-DE', {
 
     <table>
       <colgroup>
-        <col style="width: 21%">
+        <col style="width: 34%">
         <col style="width: 12%">
-        <col style="width: 10%">
-        <col style="width: 25%">
-        <col style="width: 15%">
-        <col style="width: 17%">
+        <col style="width: 12%">
+        <col style="width: 18%">
+        <col style="width: 24%">
       </colgroup>
       <thead>
         <tr>
           <th>Projekt</th>
           <th>Stunden</th>
           <th>Minuten</th>
-          <th>Tätigkeit</th>
           <th>Stundensatz</th>
           <th>Vergütung</th>
         </tr>
@@ -85,14 +83,13 @@ const billingPeriod = computed(() => new Intl.DateTimeFormat('de-DE', {
           </th>
           <td>{{ Math.floor(row.durationMinutes / 60) }}</td>
           <td>{{ row.durationMinutes % 60 }}</td>
-          <td>{{ row.description }}</td>
           <td>{{ invoice.hourlyRateCents === null ? '—' : formatAmount(invoice.hourlyRateCents) }}</td>
           <td>{{ formatAmount(row.netAmountCents) }}</td>
         </tr>
       </tbody>
       <tbody class="totals">
         <tr>
-          <th colspan="3" />
+          <th colspan="2" />
           <th
             colspan="2"
             scope="row"
@@ -102,7 +99,7 @@ const billingPeriod = computed(() => new Intl.DateTimeFormat('de-DE', {
           <td>{{ formatAmount(invoice.netAmountCents) }}</td>
         </tr>
         <tr>
-          <th colspan="3" />
+          <th colspan="2" />
           <th
             colspan="2"
             scope="row"
@@ -112,7 +109,7 @@ const billingPeriod = computed(() => new Intl.DateTimeFormat('de-DE', {
           <td>{{ formatAmount(invoice.vatAmountCents) }}</td>
         </tr>
         <tr class="gross-amount">
-          <th colspan="3" />
+          <th colspan="2" />
           <th
             colspan="2"
             scope="row"
