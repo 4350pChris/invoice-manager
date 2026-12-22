@@ -10,8 +10,8 @@ const { execute: createInvoice, loading: creatingInvoice } = useMutation(async (
   await $fetch('/api/invoices', { method: 'POST', body: selection })
   await refreshInvoices()
 }, {
-  success: 'Invoice created',
-  error: 'Could not create invoice'
+  success: 'Draft saved',
+  error: 'Could not save draft'
 })
 
 async function onSubmitInvoiceCreation(selection: InvoiceSelection, close: () => void) {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
-import type { ProjectRow } from '#shared/schemas/invoices'
+import type { InvoiceSelection, ProjectRow } from '#shared/schemas/invoices'
 
 const { id } = useRoute().params
 const { data: invoice, error, refresh } = await useFetch(`/api/invoices/${id}`)
@@ -31,6 +31,13 @@ const { execute: finalizeInvoice, loading: isFinalizing } = useMutation(async ()
     await refresh()
     return invoice.value?.status === 'finalized' ? 'Could not generate PDF' : 'Could not finalize invoice'
   }
+})
+
+const { execute: regenerateInvoice, loading: isRegenerating } = useMutation(async (selection: InvoiceSelection) => {
+  invoice.value = await $fetch('/api/invoices', { method: 'POST', body: selection })
+}, {
+  success: 'Draft regenerated',
+  error: 'Could not regenerate draft'
 })
 
 const { execute: deleteInvoice, loading: isDeleting } = useMutation(async () => {
@@ -73,7 +80,7 @@ const { execute: deleteInvoice, loading: isDeleting } = useMutation(async () => 
             icon="i-lucide-eye"
             variant="outline"
             class="ml-auto"
-            :disabled="isFinalizing"
+            :disabled="isFinalizing || isRegenerating"
           />
           <template #body>
             <div class="overflow-x-auto space-y-4">
@@ -104,8 +111,17 @@ const { execute: deleteInvoice, loading: isDeleting } = useMutation(async () => 
           v-if="invoice.source === 'solidtime' && (invoice.status === 'draft' || (invoice.status === 'finalized' && invoice.documentId === null))"
           :label="invoice.status === 'draft' ? 'Finalize invoice' : 'Generate PDF'"
           :loading="isFinalizing"
-          :disabled="isDeleting"
+          :disabled="isDeleting || isRegenerating"
           @click="finalizeInvoice"
+        />
+        <UButton
+          v-if="invoice.status === 'draft'"
+          label="Regenerate"
+          icon="i-lucide-refresh-cw"
+          variant="outline"
+          :loading="isRegenerating"
+          :disabled="isFinalizing || isDeleting"
+          @click="regenerateInvoice({ clientId: invoice.clientId, ...invoice.billingPeriod })"
         />
         <UModal
           v-if="invoice.status === 'draft'"
@@ -117,7 +133,7 @@ const { execute: deleteInvoice, loading: isDeleting } = useMutation(async () => 
             icon="i-lucide-trash-2"
             color="error"
             variant="outline"
-            :disabled="isFinalizing"
+            :disabled="isFinalizing || isRegenerating"
           />
           <template #footer="{ close }">
             <UButton

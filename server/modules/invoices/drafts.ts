@@ -1,5 +1,5 @@
 import { db } from '@nuxthub/db'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { business } from '#server/db/schema/business'
 import { clients } from '#server/db/schema/clients'
 import { clientSchema } from '#shared/schemas/clients'
@@ -10,7 +10,7 @@ import { calculateInvoice } from './calculations'
 import { getInvoice } from './queries'
 import { groupProjectRows } from './project-rows'
 
-export async function createInvoiceDraft(clientId: number, year: number, month: number) {
+export async function saveInvoiceDraft(clientId: number, year: number, month: number) {
   const businessDetails = await db.select().from(business).get()
 
   if (!businessDetails) {
@@ -50,7 +50,21 @@ export async function createInvoiceDraft(clientId: number, year: number, month: 
 
   return db.transaction(async (tx) => {
     const { rows, billingPeriod, ...details } = draft
-    const { id } = await tx.insert(invoices).values({ ...details, ...billingPeriod }).returning({ id: invoices.id }).get()
+    const values = { ...details, ...billingPeriod }
+    const existing = await tx.select({ id: invoices.id }).from(invoices).where(and(
+      eq(invoices.clientId, clientId),
+      eq(invoices.year, year),
+      eq(invoices.month, month),
+      eq(invoices.status, 'draft')
+    )).get()
+
+    const { id } = existing
+      ? await tx.update(invoices).set(values).where(eq(invoices.id, existing.id)).returning({ id: invoices.id }).get()
+      : await tx.insert(invoices).values(values).returning({ id: invoices.id }).get()
+
+    if (existing) {
+      await tx.delete(invoiceRows).where(eq(invoiceRows.invoiceId, id))
+    }
 
     const projectRows = rows.map(({ timeEntries, ...row }) => ({ ...row, invoiceId: id }))
     const entries = rows.flatMap(row => row.timeEntries.map(entry => ({ ...entry, invoiceId: id, projectId: row.projectId })))
@@ -64,7 +78,7 @@ export async function createInvoiceDraft(clientId: number, year: number, month: 
 
     const invoice = await getInvoice(id, tx)
     if (!invoice) {
-      throw new Error('Created invoice could not be retrieved')
+      throw new Error('Draft could not be retrieved')
     }
 
     return invoice

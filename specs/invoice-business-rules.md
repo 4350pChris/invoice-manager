@@ -4,7 +4,7 @@
 
 The user starts invoice creation manually. Automatic monthly draft creation is an early follow-up after the first release.
 
-1. Select a client with Solidtime billing and a billing month. The default month is the previous calendar month. Beispiel is the initial Solidtime-linked client.
+1. Select a client with Solidtime billing and a billing month. The default month is the previous calendar month. Beispiel is the initial Solidtime-linked client. If a draft already exists for the selected client and month, refresh that draft.
 2. Get work durations and tasks from Solidtime for the selected client and period.
 3. Group work by Solidtime project.
 4. Calculate the invoice amounts. Let the user review and edit the draft.
