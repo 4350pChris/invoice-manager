@@ -1,30 +1,22 @@
 <script setup lang="ts">
 import type { InvoiceSelection } from '~~/shared/schemas/invoices'
 
-const toast = useToast()
-
 const [{ data: invoices, status: invoicesStatus, refresh: refreshInvoices }, { data: clients }] = await Promise.all([
   useFetch('/api/invoices'),
   useFetch('/api/clients')
 ])
 
-const creatingInvoice = shallowRef(false)
+const { execute: createInvoice, loading: creatingInvoice } = useMutation(async (selection: InvoiceSelection) => {
+  await $fetch('/api/invoices', { method: 'POST', body: selection })
+  await refreshInvoices()
+}, {
+  success: 'Invoice created',
+  error: 'Could not create invoice'
+})
 
 async function onSubmitInvoiceCreation(selection: InvoiceSelection, close: () => void) {
-  try {
-    creatingInvoice.value = true
-    await $fetch('/api/invoices', {
-      method: 'POST',
-      body: selection
-    })
-    toast.add({ title: 'Invoice created', color: 'success' })
-    await refreshInvoices()
-  } catch {
-    toast.add({ title: 'Could not create invoice', color: 'error' })
-  } finally {
-    creatingInvoice.value = false
-    close()
-  }
+  await createInvoice(selection)
+  close()
 }
 </script>
 

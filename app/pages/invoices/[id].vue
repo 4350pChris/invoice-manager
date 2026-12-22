@@ -4,8 +4,6 @@ import type { ProjectRow } from '#shared/schemas/invoices'
 
 const { id } = useRoute().params
 const { data: invoice, error, refresh } = await useFetch(`/api/invoices/${id}`)
-const toast = useToast()
-const isFinalizing = ref(false)
 
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR' })
 const formatAmount = (cents: number) => currency.format(cents / 100)
@@ -25,18 +23,23 @@ const columns: TableColumn<ProjectRow>[] = [
   }
 ]
 
-async function finalizeInvoice() {
-  isFinalizing.value = true
-  try {
-    invoice.value = await $fetch(`/api/invoices/${id}/finalize`, { method: 'POST' })
-    toast.add({ title: 'Invoice finalized', color: 'success' })
-  } catch {
+const { execute: finalizeInvoice, loading: isFinalizing } = useMutation(async () => {
+  invoice.value = await $fetch(`/api/invoices/${id}/finalize`, { method: 'POST' })
+}, {
+  success: 'Invoice finalized',
+  error: async () => {
     await refresh()
-    toast.add({ title: invoice.value?.status === 'finalized' ? 'Could not generate PDF' : 'Could not finalize invoice', color: 'error' })
-  } finally {
-    isFinalizing.value = false
+    return invoice.value?.status === 'finalized' ? 'Could not generate PDF' : 'Could not finalize invoice'
   }
-}
+})
+
+const { execute: deleteInvoice, loading: isDeleting } = useMutation(async () => {
+  await $fetch(`/api/invoices/${id}`, { method: 'DELETE' })
+  await navigateTo('/invoices')
+}, {
+  success: 'Draft deleted',
+  error: 'Could not delete draft'
+})
 </script>
 
 <template>
@@ -101,8 +104,37 @@ async function finalizeInvoice() {
           v-if="invoice.source === 'solidtime' && (invoice.status === 'draft' || (invoice.status === 'finalized' && invoice.documentId === null))"
           :label="invoice.status === 'draft' ? 'Finalize invoice' : 'Generate PDF'"
           :loading="isFinalizing"
+          :disabled="isDeleting"
           @click="finalizeInvoice"
         />
+        <UModal
+          v-if="invoice.status === 'draft'"
+          title="Delete draft?"
+          description="The draft and its work entries will be deleted."
+        >
+          <UButton
+            label="Delete"
+            icon="i-lucide-trash-2"
+            color="error"
+            variant="outline"
+            :disabled="isFinalizing"
+          />
+          <template #footer="{ close }">
+            <UButton
+              label="Cancel"
+              color="neutral"
+              variant="outline"
+              :disabled="isDeleting"
+              @click="close"
+            />
+            <UButton
+              label="Delete draft"
+              color="error"
+              :loading="isDeleting"
+              @click="deleteInvoice"
+            />
+          </template>
+        </UModal>
       </div>
 
       <div class="grid gap-6 md:grid-cols-2">

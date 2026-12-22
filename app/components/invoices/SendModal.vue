@@ -3,9 +3,7 @@ import { invoiceEmailSchema, type InvoiceEmail, type InvoiceRecord } from '#shar
 
 const { invoice } = defineProps<{ invoice: InvoiceRecord }>()
 const emit = defineEmits<{ sent: [invoice: InvoiceRecord] }>()
-const toast = useToast()
 const open = ref(false)
-const isSending = ref(false)
 const period = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' })
   .format(new Date(Date.UTC(invoice.billingPeriod.year, invoice.billingPeriod.month - 1)))
 const state = reactive<InvoiceEmail>({
@@ -14,19 +12,14 @@ const state = reactive<InvoiceEmail>({
   body: `Anbei die Rechnung für ${period}`
 })
 
-async function send() {
-  isSending.value = true
-  try {
-    const updatedInvoice = await $fetch(`/api/invoices/${invoice.id}/send`, { method: 'POST', body: state })
-    emit('sent', updatedInvoice)
-    open.value = false
-    toast.add({ title: 'Invoice sent', color: 'success' })
-  } catch (error) {
-    toast.add({ title: 'Could not send invoice', description: error instanceof Error ? error.message : undefined, color: 'error' })
-  } finally {
-    isSending.value = false
-  }
-}
+const { execute: send, loading: isSending } = useMutation(async () => {
+  const updatedInvoice = await $fetch(`/api/invoices/${invoice.id}/send`, { method: 'POST', body: state })
+  emit('sent', updatedInvoice)
+  open.value = false
+}, {
+  success: 'Invoice sent',
+  error: 'Could not send invoice'
+})
 </script>
 
 <template>

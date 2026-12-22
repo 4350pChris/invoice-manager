@@ -4,8 +4,6 @@ import { invoiceNumberingSchema } from '#shared/schemas/invoices'
 
 const year = ref(today('Europe/Berlin').year)
 const { data: settings, status } = await useFetch(() => `/api/invoice-numbering/${year.value}`)
-const toast = useToast()
-const isSaving = ref(false)
 const schema = invoiceNumberingSchema.pick({ nextSequence: true })
 const state = reactive<{ nextSequence?: number }>({})
 
@@ -13,20 +11,15 @@ watch(settings, (value) => {
   state.nextSequence = value?.nextSequence
 }, { immediate: true })
 
-async function save(nextSequence: number) {
-  isSaving.value = true
-  try {
-    settings.value = await $fetch(`/api/invoice-numbering/${year.value}`, {
-      method: 'PUT',
-      body: { nextSequence }
-    })
-    toast.add({ title: 'Invoice numbering saved', color: 'success' })
-  } catch (error) {
-    toast.add({ title: 'Could not save invoice numbering', description: error instanceof Error ? error.message : undefined, color: 'error' })
-  } finally {
-    isSaving.value = false
-  }
-}
+const { execute: save, loading: isSaving } = useMutation(async (nextSequence: number) => {
+  settings.value = await $fetch(`/api/invoice-numbering/${year.value}`, {
+    method: 'PUT',
+    body: { nextSequence }
+  })
+}, {
+  success: 'Invoice numbering saved',
+  error: 'Could not save invoice numbering'
+})
 </script>
 
 <template>

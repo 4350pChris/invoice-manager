@@ -9,57 +9,29 @@ const [business, clients] = await Promise.all([
 ])
 const solidtimeClients = useLazyFetch('/api/solidtime/clients')
 
-const toast = useToast()
 const isCreatingClient = ref(false)
 const businessFormSchema = businessSchema.extend({
   address: businessSchema.shape.address.meta({ title: null, input: { component: AddressInput } })
 })
 
-async function saveSettings(
-  cb: () => Promise<void>
-) {
-  try {
-    await cb()
-    toast.add({ title: 'Settings saved', color: 'success' })
-  } catch {
-    toast.add({ title: 'Could not save settings', color: 'error' })
-  }
-}
+const settingsMessages = { success: 'Settings saved', error: 'Could not save settings' }
 
-async function saveBusiness(settings: Business) {
-  await saveSettings(() =>
-    $fetch('/api/business', {
-      method: 'PUT',
-      body: settings
-    })
-  )
-}
+const { execute: saveBusiness, loading: savingBusiness } = useMutation((settings: Business) =>
+  $fetch('/api/business', { method: 'PUT', body: settings }), settingsMessages)
 
-async function saveClient(id: number, settings: Client) {
-  await saveSettings(async () => {
-    const { settings: updatedClient } = await $fetch(`/api/clients/${id}`, {
-      method: 'PUT',
-      body: settings
-    })
+const { execute: saveClient, loading: savingClient } = useMutation(async (id: number, settings: Client) => {
+  const { settings: updatedClient } = await $fetch(`/api/clients/${id}`, { method: 'PUT', body: settings })
+  clients.data.value = (clients.data.value ?? []).map(client => client.id === id ? updatedClient : client)
+}, settingsMessages)
 
-    clients.data.value = (clients.data.value ?? []).map(client => client.id === id ? updatedClient : client)
-  })
-}
-
-async function createClient(settings: Client) {
-  try {
-    const client = await $fetch('/api/clients', {
-      method: 'POST',
-      body: settings
-    })
-
-    clients.data.value = [...(clients.data.value ?? []), client]
-    isCreatingClient.value = false
-    toast.add({ title: 'Client created', color: 'success' })
-  } catch {
-    toast.add({ title: 'Could not create client', color: 'error' })
-  }
-}
+const { execute: createClient, loading: creatingClient } = useMutation(async (settings: Client) => {
+  const client = await $fetch('/api/clients', { method: 'POST', body: settings })
+  clients.data.value = [...(clients.data.value ?? []), client]
+  isCreatingClient.value = false
+}, {
+  success: 'Client created',
+  error: 'Could not create client'
+})
 </script>
 
 <template>
@@ -91,7 +63,7 @@ async function createClient(settings: Client) {
             business.data.value?.settings ?? undefined
           "
           :config="{
-            submit: { props: { label: 'Save settings' } }
+            submit: { props: { label: 'Save settings', loading: savingBusiness } }
           }"
           @submit="saveBusiness"
         />
@@ -106,6 +78,7 @@ async function createClient(settings: Client) {
             <UButton
               :label="isCreatingClient ? 'Cancel' : 'Add client'"
               :variant="isCreatingClient ? 'ghost' : 'solid'"
+              :disabled="creatingClient"
               @click="isCreatingClient = !isCreatingClient"
             />
           </div>
@@ -120,6 +93,7 @@ async function createClient(settings: Client) {
           class="pb-4"
           :solidtime-clients="solidtimeClients.data.value ?? []"
           :solidtime-clients-status="solidtimeClients.status.value"
+          :loading="creatingClient"
           @create="createClient"
         />
         <ClientsForm
@@ -128,6 +102,7 @@ async function createClient(settings: Client) {
           :client="client"
           :solidtime-clients="solidtimeClients.data.value ?? []"
           :solidtime-clients-status="solidtimeClients.status.value"
+          :loading="savingClient"
           @save="saveClient(client.id, $event)"
         />
       </UCard>

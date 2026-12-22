@@ -7,8 +7,9 @@ import {
 import type { FormSubmitEvent } from '@nuxt/ui'
 import type { SolidtimeClient } from '~~/server/integrations/solidtime/schemas'
 
-const { client } = defineProps<{
+const { client, loading } = defineProps<{
   client?: Client
+  loading?: boolean
   solidtimeClients: SolidtimeClient[]
   solidtimeClientsStatus: 'idle' | 'pending' | 'success' | 'error'
 }>()
@@ -125,6 +126,7 @@ function submit(event: FormSubmitEvent<Client>) {
     <UButton
       type="submit"
       :label="client ? 'Save client' : 'Create client'"
+      :loading
     />
   </UForm>
 </template>
