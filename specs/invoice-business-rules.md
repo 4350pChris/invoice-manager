@@ -91,11 +91,10 @@ Invoice data: number, issue date, billing period, copies of business and client 
 | Finalized | Preview, download, send |
 | Sent | Download, mark as paid |
 | Paid | View, download |
-| Cancelled | View, download |
 
 - Assign the permanent invoice number and current issue date when the user finalizes the draft. Use an atomic yearly counter and a unique index to prevent duplicate numbers.
 - Preserve the finalized invoice data and PDF when settings or Solidtime data change later.
-- For corrections or cancellations of issued invoices, preserve the original document and create a linked correction or cancellation record.
+- Cancellation and correction of issued invoices is not part of the first release; the user has not needed it so far. The original document always stays preserved. A wrong draft is deleted. A finalized invoice can regenerate its PDF with the same number. If cancellation or correction becomes necessary later, add a cancelled status and a linked correction or cancellation record that preserves the original document and, for a correction, issues a new draft. The yearly counter never decreases.
 - Require a user preview and explicit send action. Mark the invoice as sent only after SMTP confirms acceptance. Record each send result. Treat all SMTP errors as failed sends and allow the user to retry. The user accepts the rare possibility of duplicate email if SMTP accepts a message but confirmation is lost. Intentional resending is deferred. The user can download the stored PDF and send it manually if another copy is needed.
 - Record the actual payment date manually when the user marks an invoice as paid. For direct invoices, use the invoice gross amount as the received amount. For Junico invoices, retain the full invoice as income and the linked Community Fee as an expense. Calculate the bank payout from their gross amounts. Retain the fee VAT and confirmed deductible input VAT separately. Ask the user to confirm input VAT deductibility during assisted expense import, with guidance based on the related income tax treatment. See [PDF import](pdf-import.md). Partial payments and manual payment amount overrides are outside the first release.
 

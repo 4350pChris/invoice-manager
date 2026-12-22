@@ -62,7 +62,7 @@ const invoiceDetailsSchema = z.object({
   rows: z.array(projectRowSchema)
 })
 
-export const invoiceStatuses = ['draft', 'finalized', 'sent', 'paid', 'cancelled'] as const
+export const invoiceStatuses = ['draft', 'finalized', 'sent', 'paid'] as const
 
 const draftInvoiceSchema = invoiceDetailsSchema.extend({
   source: z.literal('solidtime'),
@@ -76,7 +76,7 @@ const issuedInvoiceSchema = invoiceDetailsSchema.extend({
   number: z.string().nonempty(),
   issueDate: z.iso.date(),
   paymentDueDate: z.iso.date().nullable(),
-  status: z.enum(['finalized', 'sent', 'cancelled'])
+  status: z.enum(['finalized', 'sent'])
 })
 
 export const invoiceSchema = z.discriminatedUnion('status', [

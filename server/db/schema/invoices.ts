@@ -35,7 +35,7 @@ export const invoices = sqliteTable('invoices', {
   check('invoices_lifecycle', sql`(
     ${table.status} = 'draft' AND ${table.number} IS NULL AND ${table.issueDate} IS NULL AND ${table.paymentDueDate} IS NULL AND ${table.paymentDate} IS NULL
   ) OR (
-    ${table.status} IN ('finalized', 'sent', 'paid', 'cancelled') AND ${table.number} IS NOT NULL AND ${table.issueDate} IS NOT NULL AND (${table.source} != 'solidtime' OR ${table.paymentDueDate} IS NOT NULL)
+    ${table.status} IN ('finalized', 'sent', 'paid') AND ${table.number} IS NOT NULL AND ${table.issueDate} IS NOT NULL AND (${table.source} != 'solidtime' OR ${table.paymentDueDate} IS NOT NULL)
     AND ((${table.status} = 'paid' AND ${table.paymentDate} IS NOT NULL) OR (${table.status} != 'paid' AND ${table.paymentDate} IS NULL))
   )`)
 ])

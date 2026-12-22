@@ -681,7 +681,7 @@
         },
         "invoices_lifecycle": {
           "name": "invoices_lifecycle",
-          "value": "(\n    \"invoices\".\"status\" = 'draft' AND \"invoices\".\"number\" IS NULL AND \"invoices\".\"issueDate\" IS NULL AND \"invoices\".\"paymentDueDate\" IS NULL AND \"invoices\".\"paymentDate\" IS NULL\n  ) OR (\n    \"invoices\".\"status\" IN ('finalized', 'sent', 'paid', 'cancelled') AND \"invoices\".\"number\" IS NOT NULL AND \"invoices\".\"issueDate\" IS NOT NULL AND (\"invoices\".\"source\" != 'solidtime' OR \"invoices\".\"paymentDueDate\" IS NOT NULL)\n    AND ((\"invoices\".\"status\" = 'paid' AND \"invoices\".\"paymentDate\" IS NOT NULL) OR (\"invoices\".\"status\" != 'paid' AND \"invoices\".\"paymentDate\" IS NULL))\n  )"
+          "value": "(\n    \"invoices\".\"status\" = 'draft' AND \"invoices\".\"number\" IS NULL AND \"invoices\".\"issueDate\" IS NULL AND \"invoices\".\"paymentDueDate\" IS NULL AND \"invoices\".\"paymentDate\" IS NULL\n  ) OR (\n    \"invoices\".\"status\" IN ('finalized', 'sent', 'paid') AND \"invoices\".\"number\" IS NOT NULL AND \"invoices\".\"issueDate\" IS NOT NULL AND (\"invoices\".\"source\" != 'solidtime' OR \"invoices\".\"paymentDueDate\" IS NOT NULL)\n    AND ((\"invoices\".\"status\" = 'paid' AND \"invoices\".\"paymentDate\" IS NOT NULL) OR (\"invoices\".\"status\" != 'paid' AND \"invoices\".\"paymentDate\" IS NULL))\n  )"
         }
       }
     }

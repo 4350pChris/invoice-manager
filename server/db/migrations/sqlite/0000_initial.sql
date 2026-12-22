@@ -117,7 +117,7 @@ CREATE TABLE `invoices` (
 	CONSTRAINT "invoices_lifecycle" CHECK((
     "invoices"."status" = 'draft' AND "invoices"."number" IS NULL AND "invoices"."issueDate" IS NULL AND "invoices"."paymentDueDate" IS NULL AND "invoices"."paymentDate" IS NULL
   ) OR (
-    "invoices"."status" IN ('finalized', 'sent', 'paid', 'cancelled') AND "invoices"."number" IS NOT NULL AND "invoices"."issueDate" IS NOT NULL AND ("invoices"."source" != 'solidtime' OR "invoices"."paymentDueDate" IS NOT NULL)
+    "invoices"."status" IN ('finalized', 'sent', 'paid') AND "invoices"."number" IS NOT NULL AND "invoices"."issueDate" IS NOT NULL AND ("invoices"."source" != 'solidtime' OR "invoices"."paymentDueDate" IS NOT NULL)
     AND (("invoices"."status" = 'paid' AND "invoices"."paymentDate" IS NOT NULL) OR ("invoices"."status" != 'paid' AND "invoices"."paymentDate" IS NULL))
   ))
 );

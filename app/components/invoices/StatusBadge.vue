@@ -10,7 +10,6 @@ const colorMap: Record<InvoiceStatus, BadgeProps['color']> = {
   draft: 'neutral',
   sent: 'info',
   paid: 'success',
-  cancelled: 'error',
   finalized: 'warning'
 }
 </script>

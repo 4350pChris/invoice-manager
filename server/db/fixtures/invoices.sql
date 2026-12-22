@@ -7,7 +7,6 @@ WHERE NOT EXISTS (SELECT 1 FROM clients WHERE name = 'Demo client (UI test)');
 WITH fixtures(year, month, status, number, issueDate, paymentDueDate, paymentDate, hours) AS (
   VALUES
     (2025, 12, 'paid', '9001/2026', '2026-01-03', '2026-02-02', '2026-01-25', 8),
-    (2026, 6, 'cancelled', '9002/2026', '2026-07-01', '2026-07-31', NULL, 4),
     (2026, 7, 'paid', '9003/2026', '2026-08-03', '2026-09-02', '2026-08-20', 14),
     (2026, 8, 'sent', '9004/2026', '2026-09-01', '2026-10-01', NULL, 12),
     (2026, 9, 'finalized', '9005/2026', '2026-10-01', '2026-10-31', NULL, 10),
