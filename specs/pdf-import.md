@@ -12,12 +12,12 @@ Source: [Junico payment and invoicing help](https://www.junico.de/hilfe/freelanc
 
 ## Confirmed import process
 
-1. Upload one or more original invoice PDFs in one operation.
+1. Select one or more original invoice PDFs in one operation. The files stay in the browser during review.
 2. Extract text and its position on each page. Check for structured invoice data in the PDF when available.
 3. Identify the document format. Use a parser for the existing direct invoice layout, Junico client invoices or Junico Community Fee invoices.
 4. Populate the financial data, dates, invoice number and parties where available.
 5. Show all uploaded documents, extracted fields and validation errors in one review view. Allow the user to inspect the original PDF, correct values and complete missing fields.
-6. Validate amounts and detect duplicates. Allow individual approval or approval of all valid documents in one action. Keep invalid documents available for correction. Save only approved data to SQLite and store the original PDFs. A failure during bulk approval must leave the result of each document available for review and safe retry.
+6. Validate amounts and detect duplicates by invoice number and issue year. Allow individual approval or approval of all valid documents in one action. Keep invalid documents available for correction. Approval stores the original PDF and creates the approved records in one transaction; nothing is persisted before approval, so reloading the page discards the review. A failed approval keeps the remaining documents in the review view for retry.
 
 Use the same import service for historical direct invoices and Junico documents. Preserve manual data entry for documents the parser cannot read. Evaluate PDF.js (`pdfjs-dist`) for text extraction after reviewing representative PDFs. Evaluate OCR only if the documents contain scanned images.
 
@@ -27,7 +27,7 @@ Use the same import service for historical direct invoices and Junico documents.
 - Preserve original invoice numbers. Distinguish the direct yearly numbering sequence from Junico's numbering sequence. Update the direct counter only for imports that belong to it.
 - Preserve the original financial values of imported documents. Validate them against the document totals and show rounding differences for user review. Apply the new invoice calculation rules only when generating new invoices.
 - Support invoices with no VAT. One Junico client currently has this tax treatment. Preserve the VAT rate when stated, VAT amount, and any tax treatment or explanatory text shown on each invoice. Do not assume the reason for zero VAT. Verify this extraction against representative Junico PDFs.
-- Preserve the original PDF and identify duplicate uploads by a file hash. Also check invoice identities to detect multiple PDF versions of the same invoice.
+- Preserve the original PDF. Detect duplicates at approval by invoice number and issue year, so multiple PDF versions of the same invoice count as duplicates.
 - Keep payment dates as editable data. Do not infer receipt of payment from the invoice date. For a paid Junico invoice, use its gross amount less the linked gross Community Fee as the payout amount. When the fee document is missing, show the payout as pending calculation until the fee is linked. Preserve the original expected payout from the fee document as a reference.
 - Classify direct invoices and Junico client invoices as income documents. Classify Junico Community Fee invoices as expense documents. Preserve their amounts separately for future financial reports.
 - For each expense invoice, retain net amount, VAT charged, gross amount and confirmed deductible input VAT (Vorsteuer) as separate values. Record the user's deduction decision during import review. Support the full VAT amount, no deduction, or a partial deductible amount within the VAT charged. Preserve the decision and the reason or explanatory note for future tax calculations.

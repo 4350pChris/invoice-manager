@@ -58,7 +58,7 @@ Use the invoice and work report templates for the web preview and PDF generation
 
 ## Persistence
 
-Initial tables cover invoices, clients, business settings, project rows, time entries and yearly counters. Add expense documents and import review records in milestone 2. Store PDFs as binary data in a separate documents table and link invoices and expense records to their documents. Store durations as integer seconds. Use decimal arithmetic for financial calculations and an exact representation for persisted amounts.
+Initial tables cover invoices, clients, business settings, project rows, time entries and yearly counters. Add expense documents in milestone 2; import review state stays in the client and only approved data is stored. Store PDFs as binary data in a separate documents table and link invoices and expense records to their documents. Store durations as integer seconds. Use decimal arithmetic for financial calculations and an exact representation for persisted amounts.
 
 Use server-only Drizzle schemas and migrations managed by NuxtHub. Keep shared Zod schemas for application validation. API handlers can use Drizzle directly for simple operations. Add domain services for business logic. Business and client data use Drizzle directly in the API handlers. Invoice creation, retrieval and editing use Drizzle with the related project rows and time entries.
 
