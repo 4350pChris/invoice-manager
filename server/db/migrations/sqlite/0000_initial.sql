@@ -46,6 +46,26 @@ CREATE TABLE `documents` (
 	`data` blob NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE `expenses` (
+	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	`documentId` integer,
+	`invoiceNumber` text NOT NULL,
+	`relatedInvoiceId` integer,
+	`relatedInvoiceNumber` text,
+	`issueDate` text NOT NULL,
+	`year` integer NOT NULL,
+	`month` integer NOT NULL,
+	`feeBaseCents` integer NOT NULL,
+	`feePercent` integer NOT NULL,
+	`netAmountCents` integer NOT NULL,
+	`vatAmountCents` integer NOT NULL,
+	`grossAmountCents` integer NOT NULL,
+	FOREIGN KEY (`documentId`) REFERENCES `documents`(`id`) ON UPDATE no action ON DELETE set null,
+	FOREIGN KEY (`relatedInvoiceId`) REFERENCES `invoices`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "expenses_billing_period" CHECK("expenses"."year" BETWEEN 1000 AND 9998 AND "expenses"."month" BETWEEN 1 AND 12)
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `expenses_invoice_number` ON `expenses` (`invoiceNumber`);--> statement-breakpoint
 CREATE TABLE `invoice_counters` (
 	`year` integer PRIMARY KEY NOT NULL,
 	`lastSequence` integer NOT NULL
@@ -64,7 +84,6 @@ CREATE TABLE `invoice_emails` (
 	FOREIGN KEY (`invoiceId`) REFERENCES `invoices`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `invoice_emails_active` ON `invoice_emails` (`invoiceId`) WHERE "invoice_emails"."status" IN ('pending', 'sent', 'unknown');--> statement-breakpoint
 CREATE TABLE `invoice_rows` (
 	`invoiceId` integer NOT NULL,
 	`projectId` text NOT NULL,
@@ -100,6 +119,7 @@ CREATE TABLE `invoices` (
 	`currency` text NOT NULL,
 	`hourlyRateCents` integer,
 	`vatRateBasisPoints` integer NOT NULL,
+	`taxTreatmentText` text,
 	`netAmountCents` integer NOT NULL,
 	`vatAmountCents` integer NOT NULL,
 	`grossAmountCents` integer NOT NULL,
@@ -118,7 +138,7 @@ CREATE TABLE `invoices` (
     "invoices"."status" = 'draft' AND "invoices"."number" IS NULL AND "invoices"."issueDate" IS NULL AND "invoices"."paymentDueDate" IS NULL AND "invoices"."paymentDate" IS NULL
   ) OR (
     "invoices"."status" IN ('finalized', 'sent', 'paid') AND "invoices"."number" IS NOT NULL AND "invoices"."issueDate" IS NOT NULL AND ("invoices"."source" != 'solidtime' OR "invoices"."paymentDueDate" IS NOT NULL)
-    AND (("invoices"."status" = 'paid' AND "invoices"."paymentDate" IS NOT NULL) OR ("invoices"."status" != 'paid' AND "invoices"."paymentDate" IS NULL))
+    AND (("invoices"."status" = 'paid') OR ("invoices"."status" != 'paid' AND "invoices"."paymentDate" IS NULL))
   ))
 );
 --> statement-breakpoint

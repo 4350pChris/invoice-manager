@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "316e163f-fe7b-4006-9b40-5d637625974a",
+  "id": "5cfffa36-ade3-46ac-b0ab-6cab1a98b39f",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "business_settings": {
@@ -203,6 +203,147 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "expenses": {
+      "name": "expenses",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "documentId": {
+          "name": "documentId",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "invoiceNumber": {
+          "name": "invoiceNumber",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "relatedInvoiceId": {
+          "name": "relatedInvoiceId",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "relatedInvoiceNumber": {
+          "name": "relatedInvoiceNumber",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "issueDate": {
+          "name": "issueDate",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "year": {
+          "name": "year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "month": {
+          "name": "month",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "feeBaseCents": {
+          "name": "feeBaseCents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "feePercent": {
+          "name": "feePercent",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "netAmountCents": {
+          "name": "netAmountCents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "vatAmountCents": {
+          "name": "vatAmountCents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "grossAmountCents": {
+          "name": "grossAmountCents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "expenses_invoice_number": {
+          "name": "expenses_invoice_number",
+          "columns": [
+            "invoiceNumber"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "expenses_documentId_documents_id_fk": {
+          "name": "expenses_documentId_documents_id_fk",
+          "tableFrom": "expenses",
+          "tableTo": "documents",
+          "columnsFrom": [
+            "documentId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "expenses_relatedInvoiceId_invoices_id_fk": {
+          "name": "expenses_relatedInvoiceId_invoices_id_fk",
+          "tableFrom": "expenses",
+          "tableTo": "invoices",
+          "columnsFrom": [
+            "relatedInvoiceId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "expenses_billing_period": {
+          "name": "expenses_billing_period",
+          "value": "\"expenses\".\"year\" BETWEEN 1000 AND 9998 AND \"expenses\".\"month\" BETWEEN 1 AND 12"
+        }
+      }
+    },
     "invoice_counters": {
       "name": "invoice_counters",
       "columns": {
@@ -294,16 +435,7 @@
           "autoincrement": false
         }
       },
-      "indexes": {
-        "invoice_emails_active": {
-          "name": "invoice_emails_active",
-          "columns": [
-            "invoiceId"
-          ],
-          "isUnique": true,
-          "where": "\"invoice_emails\".\"status\" IN ('pending', 'sent', 'unknown')"
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "invoice_emails_invoiceId_invoices_id_fk": {
           "name": "invoice_emails_invoiceId_invoices_id_fk",
@@ -560,6 +692,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "taxTreatmentText": {
+          "name": "taxTreatmentText",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "netAmountCents": {
           "name": "netAmountCents",
           "type": "integer",
@@ -681,7 +820,7 @@
         },
         "invoices_lifecycle": {
           "name": "invoices_lifecycle",
-          "value": "(\n    \"invoices\".\"status\" = 'draft' AND \"invoices\".\"number\" IS NULL AND \"invoices\".\"issueDate\" IS NULL AND \"invoices\".\"paymentDueDate\" IS NULL AND \"invoices\".\"paymentDate\" IS NULL\n  ) OR (\n    \"invoices\".\"status\" IN ('finalized', 'sent', 'paid') AND \"invoices\".\"number\" IS NOT NULL AND \"invoices\".\"issueDate\" IS NOT NULL AND (\"invoices\".\"source\" != 'solidtime' OR \"invoices\".\"paymentDueDate\" IS NOT NULL)\n    AND ((\"invoices\".\"status\" = 'paid' AND \"invoices\".\"paymentDate\" IS NOT NULL) OR (\"invoices\".\"status\" != 'paid' AND \"invoices\".\"paymentDate\" IS NULL))\n  )"
+          "value": "(\n    \"invoices\".\"status\" = 'draft' AND \"invoices\".\"number\" IS NULL AND \"invoices\".\"issueDate\" IS NULL AND \"invoices\".\"paymentDueDate\" IS NULL AND \"invoices\".\"paymentDate\" IS NULL\n  ) OR (\n    \"invoices\".\"status\" IN ('finalized', 'sent', 'paid') AND \"invoices\".\"number\" IS NOT NULL AND \"invoices\".\"issueDate\" IS NOT NULL AND (\"invoices\".\"source\" != 'solidtime' OR \"invoices\".\"paymentDueDate\" IS NOT NULL)\n    AND ((\"invoices\".\"status\" = 'paid') OR (\"invoices\".\"status\" != 'paid' AND \"invoices\".\"paymentDate\" IS NULL))\n  )"
         }
       }
     }
