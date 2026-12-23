@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { idParamsSchema } from '#server/utils/router-params'
 import { invoices } from '#server/db/schema/invoices'
 import { documents } from '#server/db/schema/documents'
+import { sendPdf } from '#server/utils/pdf'
 
 export default defineEventHandler(async (event) => {
   const { id } = await getValidatedRouterParams(event, idParamsSchema.parse)
@@ -17,7 +18,5 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, message: 'Invoice PDF not found' })
   }
 
-  setHeader(event, 'Content-Type', 'application/pdf')
-  setHeader(event, 'Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(document.filename)}`)
-  return document.data
+  return sendPdf(event, document)
 })
