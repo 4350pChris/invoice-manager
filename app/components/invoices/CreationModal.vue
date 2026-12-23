@@ -50,26 +50,10 @@ const onlySolidtimeClients = useArrayFilter(() => clients ?? [],
             placeholder="Select Client"
           />
         </UFormField>
-        <UFormField
-          name="year"
-          label="Year"
-        >
-          <UInput
-            v-model="state.year"
-            type="number"
-            placeholder="Enter Year"
-          />
-        </UFormField>
-        <UFormField
-          name="month"
-          label="Month"
-        >
-          <UInput
-            v-model="state.month"
-            type="number"
-            placeholder="Enter Month"
-          />
-        </UFormField>
+        <BillingPeriodInput
+          v-model:month="state.month"
+          v-model:year="state.year"
+        />
         <div class="flex justify-end gap-2">
           <UButton
             label="Cancel"

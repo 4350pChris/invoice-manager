@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { billingMonthSchema, billingYearSchema } from '#shared/schemas/domain'
 import type { ClientRecord } from '#shared/schemas/clients'
 import type { ExtractedDocument } from '#shared/schemas/imports'
 import type { LinkedIncomeInfo } from '~/utils/importReview'
@@ -81,32 +80,12 @@ const kindLabel = computed(() => kindLabels[draft.value.kind])
             class="w-full"
           />
         </UFormField>
-        <div class="grid grid-cols-2 gap-2">
-          <UFormField
-            name="month"
-            label="Month"
-          >
-            <UInputNumber
-              :model-value="draft.month"
-              :min="billingMonthSchema.minValue ?? undefined"
-              :max="billingMonthSchema.maxValue ?? undefined"
-              class="w-full"
-              @update:model-value="draft.month = $event ?? draft.month"
-            />
-          </UFormField>
-          <UFormField
-            name="year"
-            label="Year"
-          >
-            <UInputNumber
-              :model-value="draft.year"
-              :min="billingYearSchema.minValue ?? undefined"
-              :max="billingYearSchema.maxValue ?? undefined"
-              class="w-full"
-              @update:model-value="draft.year = $event ?? draft.year"
-            />
-          </UFormField>
-        </div>
+        <BillingPeriodInput
+          :month="draft.month"
+          :year="draft.year"
+          @update:month="draft.month = $event ?? draft.month"
+          @update:year="draft.year = $event ?? draft.year"
+        />
       </div>
 
       <ImportsIncomeFields
