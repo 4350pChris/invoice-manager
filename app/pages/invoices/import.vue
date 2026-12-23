@@ -1,32 +1,42 @@
 <script setup lang="ts">
+import { extractedDocumentSchema } from '#shared/schemas/imports'
 import type { ReviewDocument } from '~/utils/importReview'
 import { buildLinkedIncomeMap, suggestClient } from '~/utils/importReview'
 
-const [{ data: clients }, { data: invoices }] = await Promise.all([
+const [{ data: clients }, { data: invoices, refresh: refreshInvoices }] = await Promise.all([
   useFetch('/api/clients'),
   useFetch('/api/invoices')
 ])
 
+const toast = useToast()
 const documents = ref<ReviewDocument[]>([])
-const fileInput = ref<HTMLInputElement | null>(null)
-const extracting = computed(() => documents.value.some(document => document.status === 'extracting'))
+const selectedFiles = ref<File[] | null>([])
+const approvingAll = ref(false)
 const linkedIncomes = computed(() => buildLinkedIncomeMap(
   invoices.value ?? [],
   documents.value.flatMap(document => document.draft ? [document.draft] : [])
 ))
 
-function triggerFilePicker() {
-  fileInput.value?.click()
+function isValid(document: ReviewDocument) {
+  if (document.status !== 'ready' || !document.draft) {
+    return false
+  }
+  if (document.draft.kind !== 'junico-fee' && document.clientId === undefined) {
+    return false
+  }
+  return extractedDocumentSchema.safeParse(document.draft).success
 }
 
-function extractionError(error: unknown) {
+const validDocuments = computed(() => documents.value.filter(isValid))
+
+function responseError(error: unknown, fallback: string) {
   if (error && typeof error === 'object' && 'data' in error) {
     const data = error.data as { message?: string } | undefined
     if (data?.message) {
       return data.message
     }
   }
-  return error instanceof Error ? error.message : 'Could not extract fields from this document'
+  return error instanceof Error ? error.message : fallback
 }
 
 async function extractFile(file: File) {
@@ -37,7 +47,9 @@ async function extractFile(file: File) {
     status: 'extracting',
     draft: null,
     error: null,
-    clientId: undefined
+    clientId: undefined,
+    approving: false,
+    approvalError: null
   })
   documents.value.push(document)
 
@@ -52,16 +64,82 @@ async function extractFile(file: File) {
     }
   } catch (error) {
     document.status = 'error'
-    document.error = extractionError(error)
+    document.error = responseError(error, 'Could not extract fields from this document')
   }
 }
 
-async function onFilesSelected(event: Event) {
-  const input = event.target as HTMLInputElement
-  const files = [...(input.files ?? [])]
-  input.value = ''
-  await Promise.all(files.map(extractFile))
+async function approveDocument(document: ReviewDocument) {
+  if (!document.draft) {
+    return
+  }
+  document.approving = true
+  document.approvalError = null
+  try {
+    const formData = new FormData()
+    formData.append('file', document.file)
+    formData.append('payload', JSON.stringify(document.draft.kind === 'junico-fee'
+      ? document.draft
+      : { ...document.draft, clientId: document.clientId }))
+    await $fetch('/api/imports/approve', { method: 'POST', body: formData })
+    removeDocument(document.id)
+  } catch (error) {
+    const message = responseError(error, 'Could not approve this document')
+    document.approvalError = message
+    throw new Error(message, { cause: error })
+  } finally {
+    document.approving = false
+  }
 }
+
+const { execute: approveOne, loading: approvingOne } = useMutation(async (document: ReviewDocument) => {
+  await approveDocument(document)
+  await refreshInvoices()
+}, {
+  success: 'Document approved',
+  error: 'Could not approve document'
+})
+
+const busy = computed(() => approvingOne.value || approvingAll.value)
+
+async function approveAll() {
+  if (busy.value) {
+    return
+  }
+  const targets = [...validDocuments.value]
+  if (targets.length === 0) {
+    return
+  }
+  approvingAll.value = true
+  let approvedCount = 0
+  let failedCount = 0
+  try {
+    for (const document of targets) {
+      try {
+        await approveDocument(document)
+        approvedCount += 1
+      } catch {
+        failedCount += 1
+      }
+    }
+    await refreshInvoices()
+  } finally {
+    approvingAll.value = false
+  }
+  if (approvedCount > 0) {
+    toast.add({ title: `${approvedCount} document${approvedCount === 1 ? '' : 's'} approved`, color: 'success' })
+  }
+  if (failedCount > 0) {
+    toast.add({ title: `${failedCount} document${failedCount === 1 ? '' : 's'} could not be approved`, color: 'error' })
+  }
+}
+
+watch(selectedFiles, async (files) => {
+  if (!files?.length) {
+    return
+  }
+  selectedFiles.value = []
+  await Promise.all(files.map(extractFile))
+})
 
 function removeDocument(id: string) {
   const index = documents.value.findIndex(document => document.id === id)
@@ -99,24 +177,28 @@ onBeforeUnmount(() => {
           Review extracted fields before approval. Nothing is saved during review.
         </p>
       </div>
-      <div>
-        <input
-          ref="fileInput"
-          type="file"
-          multiple
-          accept="application/pdf,.pdf"
-          class="hidden"
-          @change="onFilesSelected"
-        >
-        <UButton
-          label="Select PDFs"
-          icon="i-lucide-upload"
-          :loading="extracting"
-          @click="triggerFilePicker"
-        />
-      </div>
     </div>
-
+    <UFileUpload
+      v-model="selectedFiles"
+      multiple
+      accept="application/pdf,.pdf"
+      label="Select PDFs"
+      description="Drop PDF files here or click to choose"
+      :preview="false"
+      :disabled="busy"
+      class="w-full"
+    />
+    <div class="flex justify-end">
+      <UButton
+        v-if="documents.length > 0"
+        label="Approve all valid"
+        icon="i-lucide-check-check"
+        variant="outline"
+        :loading="approvingAll"
+        :disabled="busy || validDocuments.length === 0"
+        @click="approveAll"
+      />
+    </div>
     <div
       v-if="documents.length === 0"
       class="border border-dashed border-default rounded-lg p-10 text-center space-y-2"
@@ -154,6 +236,7 @@ onBeforeUnmount(() => {
                 color="neutral"
                 variant="ghost"
                 size="sm"
+                :disabled="busy"
                 @click="removeDocument(document.id)"
               />
             </div>
@@ -189,6 +272,7 @@ onBeforeUnmount(() => {
                 color="neutral"
                 variant="ghost"
                 size="sm"
+                :disabled="busy"
                 @click="removeDocument(document.id)"
               />
             </div>
@@ -209,6 +293,10 @@ onBeforeUnmount(() => {
         :preview-url="document.previewUrl"
         :clients="clients ?? []"
         :income-by-number="linkedIncomes"
+        :approving="document.approving"
+        :busy="busy"
+        :approval-error="document.approvalError"
+        @approve="approveOne(document)"
         @remove="removeDocument(document.id)"
       />
     </template>

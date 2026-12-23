@@ -10,6 +10,8 @@ export interface ReviewDocument {
   draft: ExtractedDocument | null
   error: string | null
   clientId: number | undefined
+  approving: boolean
+  approvalError: string | null
 }
 
 export interface LinkedIncomeInfo {

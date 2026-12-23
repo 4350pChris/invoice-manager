@@ -3,13 +3,16 @@ import type { ClientRecord } from '#shared/schemas/clients'
 import { extractedDocumentSchema, type ExtractedDocument } from '#shared/schemas/imports'
 import type { LinkedIncomeInfo } from '~/utils/importReview'
 
-const { fileName, previewUrl, clients, incomeByNumber } = defineProps<{
+const { fileName, previewUrl, clients, incomeByNumber, approving, busy, approvalError } = defineProps<{
   fileName: string
   previewUrl: string
   clients: ClientRecord[]
   incomeByNumber: Map<string, LinkedIncomeInfo>
+  approving: boolean
+  busy: boolean
+  approvalError: string | null
 }>()
-const emit = defineEmits<{ remove: [] }>()
+const emit = defineEmits<{ remove: [], approve: [] }>()
 const draft = defineModel<ExtractedDocument>({ required: true })
 const clientId = defineModel<number | undefined>('clientId')
 
@@ -56,17 +59,27 @@ function validateForm() {
             color="neutral"
             variant="ghost"
             size="sm"
+            :disabled="busy"
             @click="emit('remove')"
           />
         </div>
       </div>
     </template>
 
+    <UAlert
+      v-if="approvalError"
+      color="error"
+      title="Approval failed"
+      :description="approvalError"
+      class="mb-4"
+    />
+
     <UForm
       :state="draft"
       :schema="extractedDocumentSchema"
       :validate="validateForm"
       class="space-y-4"
+      @submit="emit('approve')"
     >
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <UFormField
@@ -108,6 +121,16 @@ function validateForm() {
         v-model="draft"
         :income-by-number="incomeByNumber"
       />
+
+      <div class="flex justify-end">
+        <UButton
+          type="submit"
+          label="Approve"
+          icon="i-lucide-check"
+          :loading="approving"
+          :disabled="busy"
+        />
+      </div>
     </UForm>
   </UCard>
 </template>
