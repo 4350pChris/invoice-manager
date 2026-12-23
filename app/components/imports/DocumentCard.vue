@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ClientRecord } from '#shared/schemas/clients'
-import type { ExtractedDocument } from '#shared/schemas/imports'
+import { extractedDocumentSchema, type ExtractedDocument } from '#shared/schemas/imports'
 import type { LinkedIncomeInfo } from '~/utils/importReview'
 
 const { fileName, previewUrl, clients, incomeByNumber } = defineProps<{
@@ -20,6 +20,13 @@ const kindLabels = {
 }
 
 const kindLabel = computed(() => kindLabels[draft.value.kind])
+
+function validateForm() {
+  if (draft.value.kind !== 'junico-fee' && clientId.value === undefined) {
+    return [{ name: 'clientId', message: 'Select an existing client' }]
+  }
+  return []
+}
 </script>
 
 <template>
@@ -57,6 +64,8 @@ const kindLabel = computed(() => kindLabels[draft.value.kind])
 
     <UForm
       :state="draft"
+      :schema="extractedDocumentSchema"
+      :validate="validateForm"
       class="space-y-4"
     >
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

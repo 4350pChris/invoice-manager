@@ -21,9 +21,11 @@ const extractedLineItemSchema = z.object({
 
 export type ExtractedLineItem = z.infer<typeof extractedLineItemSchema>
 
+const invoiceNumberSchema = z.string().trim().min(1)
+
 const extractedDirectSchema = z.object({
   kind: z.literal('direct'),
-  invoiceNumber: z.string(),
+  invoiceNumber: invoiceNumberSchema,
   issueDate: z.iso.date(),
   year: billingYearSchema,
   month: billingMonthSchema,
@@ -38,7 +40,7 @@ const extractedDirectSchema = z.object({
 
 const extractedJunicoIncomeSchema = z.object({
   kind: z.literal('junico-income'),
-  invoiceNumber: z.string(),
+  invoiceNumber: invoiceNumberSchema,
   issueDate: z.iso.date(),
   year: billingYearSchema,
   month: billingMonthSchema,
@@ -57,7 +59,7 @@ const extractedJunicoIncomeSchema = z.object({
 
 const extractedJunicoFeeSchema = z.object({
   kind: z.literal('junico-fee'),
-  invoiceNumber: z.string(),
+  invoiceNumber: invoiceNumberSchema,
   relatedInvoiceNumber: z.string().nullable(),
   issueDate: z.iso.date(),
   year: billingYearSchema,
