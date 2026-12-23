@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { billingPeriodSchema } from './invoices'
+import { billingMonthSchema, billingYearSchema } from './invoices'
 
 export const importKinds = ['direct', 'junico-income', 'junico-fee'] as const
 
@@ -18,7 +18,8 @@ const extractedDirectSchema = z.object({
   kind: z.literal('direct'),
   invoiceNumber: z.string(),
   issueDate: z.iso.date(),
-  billingPeriod: billingPeriodSchema,
+  year: billingYearSchema,
+  month: billingMonthSchema,
   clientName: z.string(),
   clientAddress: z.string(),
   vatRateBasisPoints: z.number().int().nullable(),
@@ -32,7 +33,8 @@ const extractedJunicoIncomeSchema = z.object({
   kind: z.literal('junico-income'),
   invoiceNumber: z.string(),
   issueDate: z.iso.date(),
-  billingPeriod: billingPeriodSchema,
+  year: billingYearSchema,
+  month: billingMonthSchema,
   clientName: z.string(),
   clientAddress: z.string(),
   clientVatId: z.string().nullable(),
@@ -51,7 +53,8 @@ const extractedJunicoFeeSchema = z.object({
   invoiceNumber: z.string(),
   relatedInvoiceNumber: z.string().nullable(),
   issueDate: z.iso.date(),
-  billingPeriod: billingPeriodSchema,
+  year: billingYearSchema,
+  month: billingMonthSchema,
   feeBaseCents: z.number().int(),
   feePercent: z.number(),
   netAmountCents: z.number().int(),

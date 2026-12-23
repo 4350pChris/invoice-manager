@@ -26,11 +26,20 @@ async function onSubmitInvoiceCreation(selection: InvoiceSelection, close: () =>
       <h1 class="text-3xl font-semibold mb-6">
         Invoices
       </h1>
-      <InvoicesCreationModal
-        :clients="clients"
-        :loading="creatingInvoice"
-        @submit="onSubmitInvoiceCreation"
-      />
+      <div class="flex items-center gap-2">
+        <UButton
+          to="/invoices/import"
+          label="Import PDFs"
+          icon="i-lucide-upload"
+          color="neutral"
+          variant="outline"
+        />
+        <InvoicesCreationModal
+          :clients="clients"
+          :loading="creatingInvoice"
+          @submit="onSubmitInvoiceCreation"
+        />
+      </div>
     </div>
     <ULazyAlert
       v-if="invoicesStatus === 'error' || !invoices"

@@ -19,7 +19,7 @@ const billingPeriod = computed(() => new Intl.DateTimeFormat('de-DE', {
   month: 'long',
   year: 'numeric',
   timeZone: 'UTC'
-}).format(new Date(Date.UTC(invoice.billingPeriod.year, invoice.billingPeriod.month - 1))))
+}).format(new Date(Date.UTC(invoice.year, invoice.month - 1))))
 
 const entries = computed(() => invoice.rows.flatMap(row =>
   row.timeEntries.map(entry => ({ ...entry, projectName: row.projectName }))

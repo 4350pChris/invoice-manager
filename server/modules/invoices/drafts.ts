@@ -43,14 +43,14 @@ export async function saveInvoiceDraft(clientId: number, year: number, month: nu
     clientId,
     business: businessDetails,
     client,
-    billingPeriod: { year, month },
+    year,
+    month,
     currency: 'EUR',
     ...amounts
   })
 
   return db.transaction(async (tx) => {
-    const { rows, billingPeriod, ...details } = draft
-    const values = { ...details, ...billingPeriod }
+    const { rows, ...values } = draft
     const existing = await tx.select({ id: invoices.id }).from(invoices).where(and(
       eq(invoices.clientId, clientId),
       eq(invoices.year, year),

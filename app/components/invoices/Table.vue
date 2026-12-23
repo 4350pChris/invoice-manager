@@ -18,7 +18,7 @@ const clientOptions = computed(() => {
 })
 
 const yearOptions = computed(() => {
-  const years = [...new Set(invoices.map(invoice => invoice.billingPeriod.year))]
+  const years = [...new Set(invoices.map(invoice => invoice.year))]
     .sort((a, b) => b - a)
   return years.map(year => ({ label: String(year), value: year }))
 })
@@ -50,12 +50,12 @@ const columns = computed<TableColumn<InvoiceRecord>[]>(() => [
   },
   {
     id: 'year',
-    accessorFn: row => row.billingPeriod.year,
+    accessorFn: row => row.year,
     header: ({ column }) => filterHeader(column, 'Period', yearOptions.value),
     filterFn: 'equals',
     cell: ({ row }) => {
-      const { billingPeriod } = row.original
-      const asDate = new Date(billingPeriod.year, billingPeriod.month - 1)
+      const { year, month } = row.original
+      const asDate = new Date(year, month - 1)
       return asDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
     }
   },

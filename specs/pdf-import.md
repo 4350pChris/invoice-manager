@@ -23,7 +23,7 @@ Use the same import service for historical direct invoices and Junico documents.
 
 ## Data model proposals
 
-- Record the document source (direct or Junico), original invoice number, issue date, billing period, invoice parties, currency, net amount, VAT and gross amount. Associate each imported income document with an application client during review. Suggest existing clients by name or allow creation of a new PDF-billed client. Preserve the original invoice parties on the document. Historical imports can also belong to Solidtime-billed clients.
+- Record the document source (direct or Junico), original invoice number, issue date, billing period, invoice parties, currency, net amount, VAT and gross amount. Associate each imported income document with an existing application client during review. Suggest existing clients by name. Create missing PDF-billed clients in settings before import. Preserve the original invoice parties on the document. Historical imports can also belong to Solidtime-billed clients.
 - Preserve original invoice numbers. Distinguish the direct yearly numbering sequence from Junico's numbering sequence. Update the direct counter only for imports that belong to it.
 - Preserve the original financial values of imported documents. Validate them against the document totals and show rounding differences for user review. Apply the new invoice calculation rules only when generating new invoices.
 - Support invoices with no VAT. One Junico client currently has this tax treatment. Preserve the VAT rate when stated, VAT amount, and any tax treatment or explanatory text shown on each invoice. Do not assume the reason for zero VAT. Verify this extraction against representative Junico PDFs.

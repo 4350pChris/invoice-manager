@@ -5,17 +5,17 @@ import { solidtimeBilledClientSchema } from './clients'
 const amountCents = z.int().nonnegative()
 const durationSeconds = z.int().nonnegative()
 
-export const billingPeriodSchema = z.object({
-  year: z.int().min(1000).max(9998),
-  month: z.int().min(1).max(12)
-})
+export const billingYearSchema = z.int().min(1000).max(9998)
+export const billingMonthSchema = z.int().min(1).max(12)
 
 export const invoiceNumberingSchema = z.object({
   year: z.coerce.number().int().min(1000).max(9999),
   nextSequence: z.int().positive()
 })
 
-export const invoiceSelectionSchema = billingPeriodSchema.extend({
+export const invoiceSelectionSchema = z.object({
+  year: billingYearSchema,
+  month: billingMonthSchema,
   clientId: z.int().positive()
 })
 
@@ -58,7 +58,8 @@ const invoiceDetailsSchema = z.object({
   netAmountCents: amountCents,
   vatAmountCents: amountCents,
   grossAmountCents: amountCents,
-  billingPeriod: billingPeriodSchema,
+  year: billingYearSchema,
+  month: billingMonthSchema,
   rows: z.array(projectRowSchema)
 })
 

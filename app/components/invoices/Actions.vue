@@ -88,7 +88,7 @@ const { execute: deleteInvoice, loading: isDeleting } = useMutation(async () => 
     variant="outline"
     :loading="isRegenerating"
     :disabled="isFinalizing || isDeleting"
-    @click="regenerateInvoice({ clientId: invoice.clientId, ...invoice.billingPeriod })"
+    @click="regenerateInvoice({ clientId: invoice.clientId, year: invoice.year, month: invoice.month })"
   />
   <UModal
     v-if="invoice.status === 'draft'"

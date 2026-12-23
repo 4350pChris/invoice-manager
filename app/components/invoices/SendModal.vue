@@ -5,7 +5,7 @@ const { invoice } = defineProps<{ invoice: InvoiceRecord }>()
 const emit = defineEmits<{ sent: [invoice: InvoiceRecord] }>()
 const open = ref(false)
 const period = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-  .format(new Date(Date.UTC(invoice.billingPeriod.year, invoice.billingPeriod.month - 1)))
+  .format(new Date(Date.UTC(invoice.year, invoice.month - 1)))
 const state = reactive<InvoiceEmail>({
   recipient: invoice.client.invoiceRecipientEmail ?? '',
   subject: `Rechnung für ${period}`,

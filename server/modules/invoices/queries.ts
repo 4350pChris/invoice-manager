@@ -5,7 +5,7 @@ import type { invoices } from '#server/db/schema/invoices'
 const withRows = { rows: { with: { timeEntries: true } } } as const
 
 function parseInvoice(row: typeof invoices.$inferSelect & { rows: unknown[] }) {
-  return invoiceRecordSchema.parse({ ...row, billingPeriod: { year: row.year, month: row.month } })
+  return invoiceRecordSchema.parse(row)
 }
 
 export async function getInvoices() {

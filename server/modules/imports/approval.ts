@@ -54,8 +54,8 @@ function approveFeeImport(file: ImportFile, payload: Extract<ApprovalPayload, { 
       relatedInvoiceId: relatedInvoice?.id ?? null,
       relatedInvoiceNumber: payload.relatedInvoiceNumber,
       issueDate: payload.issueDate,
-      year: payload.billingPeriod.year,
-      month: payload.billingPeriod.month,
+      year: payload.year,
+      month: payload.month,
       feeBaseCents: payload.feeBaseCents,
       feePercent: payload.feePercent,
       netAmountCents: payload.netAmountCents,
@@ -97,8 +97,8 @@ function approveIncomeImport(
       netAmountCents: payload.netAmountCents,
       vatAmountCents: payload.vatAmountCents,
       grossAmountCents: payload.grossAmountCents,
-      year: payload.billingPeriod.year,
-      month: payload.billingPeriod.month,
+      year: payload.year,
+      month: payload.month,
       status: 'paid',
       number: payload.invoiceNumber,
       issueDate: payload.issueDate,
@@ -148,10 +148,7 @@ export async function getApprovalResult(result: ImportApprovalResult) {
     return {
       kind: result.kind,
       invoice: null,
-      expense: expenseRecordSchema.parse({
-        ...row,
-        billingPeriod: { year: row.year, month: row.month }
-      })
+      expense: expenseRecordSchema.parse(row)
     }
   }
 

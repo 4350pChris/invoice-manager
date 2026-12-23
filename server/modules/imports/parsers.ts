@@ -136,7 +136,7 @@ function parseDirectInvoice(pages: PdfPageText[]): ExtractedDocument {
   const clientAddress = recipientItems.slice(1).map(item => item.text).join('\n')
 
   const issueDate = parseDateIso(group(firstMatch(pages, /den (\d{2}\.\d{2}\.\d{4})/), 1))
-  const billingPeriod = parsePeriodMonthYear(group(firstMatch(pages, /Rechnung für (\p{L}+) (\d{4})/u), 0))
+  const { year, month } = parsePeriodMonthYear(group(firstMatch(pages, /Rechnung für (\p{L}+) (\d{4})/u), 0))
 
   const netAmountCents = parseAmountCents(group(firstMatch(pages, /Nettobetrag ([\d.,]+) €/), 1))
   const vatMatch = firstMatch(pages, /Zzgl\. Umsatzsteuer \((\d+)%\) ([\d.,]+) €/)
@@ -150,7 +150,8 @@ function parseDirectInvoice(pages: PdfPageText[]): ExtractedDocument {
     kind: 'direct',
     invoiceNumber,
     issueDate,
-    billingPeriod,
+    year,
+    month,
     clientName,
     clientAddress,
     vatRateBasisPoints,
@@ -192,7 +193,8 @@ function parseJunicoParties(pages: PdfPageText[]) {
 function parseIssueData(pages: PdfPageText[]) {
   const match = firstMatch(pages, /Leistungszeitraum ([\p{L}]+) (\d{4}) [^,]*, (\d{2}\.\d{2}\.\d{4})/u)
   return {
-    billingPeriod: { year: Number(group(match, 2)), month: parseGermanMonth(group(match, 1)) },
+    year: Number(group(match, 2)),
+    month: parseGermanMonth(group(match, 1)),
     issueDate: parseDateIso(group(match, 3))
   }
 }
@@ -200,7 +202,7 @@ function parseIssueData(pages: PdfPageText[]) {
 function parseJunicoIncome(pages: PdfPageText[]): ExtractedDocument {
   const invoiceNumber = group(firstMatch(pages, /Rechnungsnummer (JU-\d+)/), 1)
   const { clientName, clientAddress, clientVatId } = parseJunicoParties(pages)
-  const { billingPeriod, issueDate } = parseIssueData(pages)
+  const { year, month, issueDate } = parseIssueData(pages)
 
   const netMatch = optionalMatch(pages, /Netto ([\d.,]+) €/)
   let netAmountCents: number
@@ -267,7 +269,8 @@ function parseJunicoIncome(pages: PdfPageText[]): ExtractedDocument {
     kind: 'junico-income',
     invoiceNumber,
     issueDate,
-    billingPeriod,
+    year,
+    month,
     clientName,
     clientAddress,
     clientVatId,
@@ -285,7 +288,7 @@ function parseJunicoIncome(pages: PdfPageText[]): ExtractedDocument {
 function parseJunicoFee(pages: PdfPageText[]): ExtractedDocument {
   const invoiceNumber = group(firstMatch(pages, /Rechnungsnummer (\d+)/), 1)
   const relatedMatch = optionalMatch(pages, /Community Fee zur Rechnung (JU-\d+)/)
-  const { billingPeriod, issueDate } = parseIssueData(pages)
+  const { year, month, issueDate } = parseIssueData(pages)
 
   const feeMatch = firstMatch(pages, feePattern)
   const netAmountCents = parseAmountCents(group(firstMatch(pages, /Netto ([\d.,]+) €/), 1))
@@ -298,7 +301,8 @@ function parseJunicoFee(pages: PdfPageText[]): ExtractedDocument {
     invoiceNumber,
     relatedInvoiceNumber: relatedMatch ? group(relatedMatch, 1) : null,
     issueDate,
-    billingPeriod,
+    year,
+    month,
     feeBaseCents: parseAmountCents(group(feeMatch, 1)),
     feePercent: Number(group(feeMatch, 2)),
     netAmountCents,
