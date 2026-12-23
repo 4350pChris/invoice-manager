@@ -39,7 +39,20 @@ function responseError(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback
 }
 
+function fileKey(file: File) {
+  return `${file.name}:${file.size}:${file.lastModified}`
+}
+
 async function extractFile(file: File) {
+  if (documents.value.some(document => fileKey(document.file) === fileKey(file))) {
+    toast.add({
+      title: 'This PDF is already in the review',
+      description: file.name,
+      color: 'warning'
+    })
+    return
+  }
+
   const document = reactive<ReviewDocument>({
     id: crypto.randomUUID(),
     file,
