@@ -1,5 +1,10 @@
 import { z } from 'zod'
-import { billingMonthSchema, billingYearSchema } from './invoices'
+import {
+  amountCentsSchema,
+  billingMonthSchema,
+  billingYearSchema,
+  feePercentSchema
+} from './domain'
 
 export const expenseRecordSchema = z.object({
   id: z.number(),
@@ -10,11 +15,11 @@ export const expenseRecordSchema = z.object({
   issueDate: z.iso.date(),
   year: billingYearSchema,
   month: billingMonthSchema,
-  feeBaseCents: z.number().int(),
-  feePercent: z.number().int(),
-  netAmountCents: z.number().int(),
-  vatAmountCents: z.number().int(),
-  grossAmountCents: z.number().int()
+  feeBaseCents: amountCentsSchema,
+  feePercent: feePercentSchema,
+  netAmountCents: amountCentsSchema,
+  vatAmountCents: amountCentsSchema,
+  grossAmountCents: amountCentsSchema
 })
 
 export type ExpenseRecord = z.infer<typeof expenseRecordSchema>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { billingMonthSchema, billingYearSchema } from '#shared/schemas/domain'
 import type { ClientRecord } from '#shared/schemas/clients'
 import type { ExtractedDocument } from '#shared/schemas/imports'
 import type { LinkedIncomeInfo } from '~/utils/importReview'
@@ -87,8 +88,8 @@ const kindLabel = computed(() => kindLabels[draft.value.kind])
           >
             <UInputNumber
               :model-value="draft.month"
-              :min="1"
-              :max="12"
+              :min="billingMonthSchema.minValue ?? undefined"
+              :max="billingMonthSchema.maxValue ?? undefined"
               class="w-full"
               @update:model-value="draft.month = $event ?? draft.month"
             />
@@ -99,8 +100,8 @@ const kindLabel = computed(() => kindLabels[draft.value.kind])
           >
             <UInputNumber
               :model-value="draft.year"
-              :min="1000"
-              :max="9998"
+              :min="billingYearSchema.minValue ?? undefined"
+              :max="billingYearSchema.maxValue ?? undefined"
               class="w-full"
               @update:model-value="draft.year = $event ?? draft.year"
             />

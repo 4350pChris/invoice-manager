@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { z } from 'zod'
+import { feePercentSchema } from '#shared/schemas/domain'
 import type { ExtractedDocument } from '#shared/schemas/imports'
 import type { LinkedIncomeInfo } from '~/utils/importReview'
 
@@ -9,8 +9,6 @@ const { incomeByNumber } = defineProps<{
   incomeByNumber: Map<string, LinkedIncomeInfo>
 }>()
 const draft = defineModel<FeeDraft>({ required: true })
-
-const amountSchema = z.int().nonnegative()
 
 const linkedIncome = computed(() => draft.value.relatedInvoiceNumber
   ? incomeByNumber.get(draft.value.relatedInvoiceNumber)
@@ -37,7 +35,7 @@ const linkedIncome = computed(() => draft.value.relatedInvoiceNumber
       >
         <UInputNumber
           :model-value="draft.feePercent"
-          :min="0"
+          :min="feePercentSchema.minValue ?? undefined"
           class="w-full"
           @update:model-value="draft.feePercent = $event ?? draft.feePercent"
         />
@@ -46,9 +44,8 @@ const linkedIncome = computed(() => draft.value.relatedInvoiceNumber
         name="feeBaseCents"
         label="Fee base (€)"
       >
-        <ScaledIntegerInput
+        <AmountInput
           :model-value="draft.feeBaseCents"
-          :schema="amountSchema"
           @update:model-value="draft.feeBaseCents = $event ?? 0"
         />
       </UFormField>
@@ -56,9 +53,8 @@ const linkedIncome = computed(() => draft.value.relatedInvoiceNumber
         name="netAmountCents"
         label="Net (€)"
       >
-        <ScaledIntegerInput
+        <AmountInput
           :model-value="draft.netAmountCents"
-          :schema="amountSchema"
           @update:model-value="draft.netAmountCents = $event ?? 0"
         />
       </UFormField>
@@ -66,9 +62,8 @@ const linkedIncome = computed(() => draft.value.relatedInvoiceNumber
         name="vatAmountCents"
         label="VAT (€)"
       >
-        <ScaledIntegerInput
+        <AmountInput
           :model-value="draft.vatAmountCents"
-          :schema="amountSchema"
           @update:model-value="draft.vatAmountCents = $event ?? 0"
         />
       </UFormField>
@@ -76,9 +71,8 @@ const linkedIncome = computed(() => draft.value.relatedInvoiceNumber
         name="grossAmountCents"
         label="Gross (€)"
       >
-        <ScaledIntegerInput
+        <AmountInput
           :model-value="draft.grossAmountCents"
-          :schema="amountSchema"
           @update:model-value="draft.grossAmountCents = $event ?? 0"
         />
       </UFormField>

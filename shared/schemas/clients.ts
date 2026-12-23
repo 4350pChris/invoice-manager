@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { addressSchema } from './address'
+import { amountCentsSchema, vatRateBasisPointsSchema } from './domain'
 
 export const billingSources = ['solidtime', 'pdf'] as const
 
@@ -9,8 +10,8 @@ const clientDetailsSchema = z.object({
   billingSource: z.enum(billingSources),
   solidtimeClientId: z.uuid(),
   invoiceRecipientEmail: z.email(),
-  hourlyRateCents: z.int().nonnegative(),
-  vatRateBasisPoints: z.int().min(0).max(10000)
+  hourlyRateCents: amountCentsSchema,
+  vatRateBasisPoints: vatRateBasisPointsSchema
 })
 
 export const solidtimeBilledClientSchema = clientDetailsSchema.extend({

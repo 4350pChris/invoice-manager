@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import {
   type Client,
-  clientSchema,
-  solidtimeBilledClientSchema
+  clientSchema
 } from '#shared/schemas/clients'
 import type { FormSubmitEvent } from '@nuxt/ui'
 import type { SolidtimeClient } from '~~/server/integrations/solidtime/schemas'
@@ -107,19 +106,13 @@ function submit(event: FormSubmitEvent<Client>) {
         name="hourlyRateCents"
         label="Hourly rate (€)"
       >
-        <ScaledIntegerInput
-          v-model="state.hourlyRateCents"
-          :schema="solidtimeBilledClientSchema.shape.hourlyRateCents"
-        />
+        <AmountInput v-model="state.hourlyRateCents" />
       </UFormField>
       <UFormField
         name="vatRateBasisPoints"
         label="VAT rate (%)"
       >
-        <ScaledIntegerInput
-          v-model="state.vatRateBasisPoints"
-          :schema="solidtimeBilledClientSchema.shape.vatRateBasisPoints"
-        />
+        <VatRateInput v-model="state.vatRateBasisPoints" />
       </UFormField>
     </template>
 

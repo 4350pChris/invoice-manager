@@ -1,12 +1,14 @@
 import { z } from 'zod'
 import { businessSchema } from './business'
 import { solidtimeBilledClientSchema } from './clients'
+import {
+  amountCentsSchema,
+  billingMonthSchema,
+  billingYearSchema,
+  vatRateBasisPointsSchema
+} from './domain'
 
-const amountCents = z.int().nonnegative()
 const durationSeconds = z.int().nonnegative()
-
-export const billingYearSchema = z.int().min(1000).max(9998)
-export const billingMonthSchema = z.int().min(1).max(12)
 
 export const invoiceNumberingSchema = z.object({
   year: z.coerce.number().int().min(1000).max(9999),
@@ -34,7 +36,7 @@ export const projectRowSchema = z.object({
   projectName: z.string().nonempty(),
   durationSeconds,
   durationMinutes: z.int().nonnegative(),
-  netAmountCents: amountCents,
+  netAmountCents: amountCentsSchema,
   timeEntries: z.array(timeEntrySchema)
 })
 
@@ -54,10 +56,10 @@ const invoiceDetailsSchema = z.object({
   client: clientSnapshotSchema.partial({ solidtimeClientId: true, invoiceRecipientEmail: true }),
   currency: z.literal('EUR'),
   hourlyRateCents: solidtimeBilledClientSchema.shape.hourlyRateCents.nullable(),
-  vatRateBasisPoints: solidtimeBilledClientSchema.shape.vatRateBasisPoints,
-  netAmountCents: amountCents,
-  vatAmountCents: amountCents,
-  grossAmountCents: amountCents,
+  vatRateBasisPoints: vatRateBasisPointsSchema,
+  netAmountCents: amountCentsSchema,
+  vatAmountCents: amountCentsSchema,
+  grossAmountCents: amountCentsSchema,
   year: billingYearSchema,
   month: billingMonthSchema,
   rows: z.array(projectRowSchema)

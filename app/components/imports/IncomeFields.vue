@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { z } from 'zod'
+import { paymentPeriodDaysSchema } from '#shared/schemas/domain'
 import type { ClientRecord } from '#shared/schemas/clients'
 import type { ExtractedDocument } from '#shared/schemas/imports'
 import { suggestClient } from '~/utils/importReview'
@@ -11,9 +11,6 @@ const { clients } = defineProps<{
 }>()
 const draft = defineModel<IncomeDraft>({ required: true })
 const clientId = defineModel<number | undefined>('clientId')
-
-const amountSchema = z.int().nonnegative()
-const vatRateSchema = z.int().min(0).max(10000)
 
 const suggestedClient = computed(() => suggestClient(draft.value.clientName, clients))
 const clientItems = computed(() => clients.map(client => ({ label: client.name, value: client.id })))
@@ -86,9 +83,8 @@ function nullableNumber(value: number | undefined) {
         name="vatRateBasisPoints"
         label="VAT rate (%)"
       >
-        <ScaledIntegerInput
+        <VatRateInput
           :model-value="draft.vatRateBasisPoints ?? undefined"
-          :schema="vatRateSchema"
           @update:model-value="draft.vatRateBasisPoints = $event ?? null"
         />
       </UFormField>
@@ -96,9 +92,8 @@ function nullableNumber(value: number | undefined) {
         name="netAmountCents"
         label="Net (€)"
       >
-        <ScaledIntegerInput
+        <AmountInput
           :model-value="draft.netAmountCents"
-          :schema="amountSchema"
           @update:model-value="draft.netAmountCents = $event ?? 0"
         />
       </UFormField>
@@ -106,9 +101,8 @@ function nullableNumber(value: number | undefined) {
         name="vatAmountCents"
         label="VAT (€)"
       >
-        <ScaledIntegerInput
+        <AmountInput
           :model-value="draft.vatAmountCents"
-          :schema="amountSchema"
           @update:model-value="draft.vatAmountCents = $event ?? 0"
         />
       </UFormField>
@@ -116,9 +110,8 @@ function nullableNumber(value: number | undefined) {
         name="grossAmountCents"
         label="Gross (€)"
       >
-        <ScaledIntegerInput
+        <AmountInput
           :model-value="draft.grossAmountCents"
-          :schema="amountSchema"
           @update:model-value="draft.grossAmountCents = $event ?? 0"
         />
       </UFormField>
@@ -131,7 +124,7 @@ function nullableNumber(value: number | undefined) {
       >
         <UInputNumber
           :model-value="draft.paymentPeriodDays ?? undefined"
-          :min="0"
+          :min="paymentPeriodDaysSchema.minValue ?? undefined"
           class="w-full"
           @update:model-value="draft.paymentPeriodDays = nullableNumber($event)"
         />
