@@ -19,6 +19,7 @@ export const invoices = sqliteTable('invoices', {
   currency: text({ enum: ['EUR'] }).notNull(),
   hourlyRateCents: integer(),
   vatRateBasisPoints: integer().notNull(),
+  taxTreatmentText: text(),
   netAmountCents: integer().notNull(),
   vatAmountCents: integer().notNull(),
   grossAmountCents: integer().notNull(),
@@ -36,7 +37,7 @@ export const invoices = sqliteTable('invoices', {
     ${table.status} = 'draft' AND ${table.number} IS NULL AND ${table.issueDate} IS NULL AND ${table.paymentDueDate} IS NULL AND ${table.paymentDate} IS NULL
   ) OR (
     ${table.status} IN ('finalized', 'sent', 'paid') AND ${table.number} IS NOT NULL AND ${table.issueDate} IS NOT NULL AND (${table.source} != 'solidtime' OR ${table.paymentDueDate} IS NOT NULL)
-    AND ((${table.status} = 'paid' AND ${table.paymentDate} IS NOT NULL) OR (${table.status} != 'paid' AND ${table.paymentDate} IS NULL))
+    AND ((${table.status} = 'paid') OR (${table.status} != 'paid' AND ${table.paymentDate} IS NULL))
   )`)
 ])
 

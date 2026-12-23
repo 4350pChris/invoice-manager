@@ -16,7 +16,8 @@ const importedInvoice = {
   rows: [],
   status: 'sent',
   issueDate: '2026-12-01',
-  paymentDueDate: null
+  paymentDueDate: null,
+  taxTreatmentText: null
 }
 
 describe('invoice sources', () => {

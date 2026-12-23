@@ -58,7 +58,7 @@ Use the invoice and work report templates for the web preview and PDF generation
 
 ## Persistence
 
-Initial tables cover invoices, clients, business settings, project rows, time entries and yearly counters. Add expense documents in milestone 2; import review state stays in the client and only approved data is stored. Store PDFs as binary data in a separate documents table and link invoices and expense records to their documents. Store durations as integer seconds. Use decimal arithmetic for financial calculations and an exact representation for persisted amounts.
+Initial tables cover invoices, clients, business settings, project rows, time entries and yearly counters. Milestone 2 adds the expenses table for imported Community Fee documents; import review state stays in the client and only approved data is stored. Store PDFs as binary data in a separate documents table and link invoices and expense records to their documents. Store durations as integer seconds. Use decimal arithmetic for financial calculations and an exact representation for persisted amounts.
 
 Use server-only Drizzle schemas and migrations managed by NuxtHub. Keep shared Zod schemas for application validation. API handlers can use Drizzle directly for simple operations. Add domain services for business logic. Business and client data use Drizzle directly in the API handlers. Invoice creation, retrieval and editing use Drizzle with the related project rows and time entries.
 
@@ -112,7 +112,9 @@ Verified in the checkpoint review: the full manual Beispiel monthly workflow fro
 
 Checkpoint: Complete the manual Beispiel monthly workflow from Solidtime import to email delivery, including database persistence, settings, PDF preview and generated document downloads. Verify the Docker deployment build and private-network configuration. Review with the user.
 
-### Milestone 2 — Historical data
+### Milestone 2 — Historical data (in progress)
+
+Extraction, the extract endpoint, the approval endpoints and the expenses table are implemented. The review view is pending.
 
 | Stage | Work | Acceptance criteria |
 |---|---|---|

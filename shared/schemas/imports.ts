@@ -56,8 +56,7 @@ const extractedJunicoFeeSchema = z.object({
   feePercent: z.number(),
   netAmountCents: z.number().int(),
   vatAmountCents: z.number().int(),
-  grossAmountCents: z.number().int(),
-  expectedPayoutCents: z.number().nullable()
+  grossAmountCents: z.number().int()
 })
 
 export const extractedDocumentSchema = z.discriminatedUnion('kind', [
@@ -67,3 +66,11 @@ export const extractedDocumentSchema = z.discriminatedUnion('kind', [
 ])
 
 export type ExtractedDocument = z.infer<typeof extractedDocumentSchema>
+
+export const approvalPayloadSchema = z.discriminatedUnion('kind', [
+  extractedDirectSchema.extend({ clientId: z.number().int() }),
+  extractedJunicoIncomeSchema.extend({ clientId: z.number().int() }),
+  extractedJunicoFeeSchema
+])
+
+export type ApprovalPayload = z.infer<typeof approvalPayloadSchema>

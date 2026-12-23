@@ -292,7 +292,6 @@ function parseJunicoFee(pages: PdfPageText[]): ExtractedDocument {
   const vatMatch = firstMatch(pages, /(\d+) % USt\. ([\d.,]+) €/)
   const vatAmountCents = parseAmountCents(group(vatMatch, 2))
   const grossAmountCents = parseAmountCents(group(firstMatch(pages, /Brutto ([\d.,]+) €/), 1))
-  const payoutMatch = optionalMatch(pages, /überweisen wir dir ([\d.,]+) €/)
 
   return {
     kind: 'junico-fee',
@@ -304,8 +303,7 @@ function parseJunicoFee(pages: PdfPageText[]): ExtractedDocument {
     feePercent: Number(group(feeMatch, 2)),
     netAmountCents,
     vatAmountCents,
-    grossAmountCents,
-    expectedPayoutCents: payoutMatch ? parseAmountCents(group(payoutMatch, 1)) : null
+    grossAmountCents
   }
 }
 

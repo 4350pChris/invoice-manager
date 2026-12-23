@@ -76,13 +76,14 @@ const issuedInvoiceSchema = invoiceDetailsSchema.extend({
   number: z.string().nonempty(),
   issueDate: z.iso.date(),
   paymentDueDate: z.iso.date().nullable(),
+  taxTreatmentText: z.string().nullable(),
   status: z.enum(['finalized', 'sent'])
 })
 
 export const invoiceSchema = z.discriminatedUnion('status', [
   draftInvoiceSchema,
   issuedInvoiceSchema,
-  issuedInvoiceSchema.extend({ status: z.literal('paid'), paymentDate: z.iso.date() })
+  issuedInvoiceSchema.extend({ status: z.literal('paid'), paymentDate: z.iso.date().nullable() })
 ]).refine(invoice => invoice.status === 'draft' || invoice.source !== 'solidtime' || (
   /^[1-9]\d*\/\d{4}$/.test(invoice.number) && invoice.paymentDueDate !== null
 ), 'Generated invoices require a direct invoice number and payment due date')

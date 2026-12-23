@@ -102,8 +102,7 @@ describe('Junico fee parser', () => {
       feePercent: 10,
       netAmountCents: 5600,
       vatAmountCents: 1064,
-      grossAmountCents: 6664,
-      expectedPayoutCents: 43169
+      grossAmountCents: 6664
     })
   })
 })
