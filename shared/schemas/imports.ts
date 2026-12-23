@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { directInvoiceNumberSchema } from './invoices'
 import {
   amountCentsSchema,
   billingMonthSchema,
@@ -25,7 +26,7 @@ const invoiceNumberSchema = z.string().trim().min(1)
 
 const extractedDirectSchema = z.object({
   kind: z.literal('direct'),
-  invoiceNumber: invoiceNumberSchema,
+  invoiceNumber: directInvoiceNumberSchema,
   issueDate: z.iso.date(),
   year: billingYearSchema,
   month: billingMonthSchema,

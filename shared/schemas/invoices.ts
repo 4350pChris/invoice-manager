@@ -10,6 +10,8 @@ import {
 
 const durationSeconds = z.int().nonnegative()
 
+export const directInvoiceNumberSchema = z.string().trim().regex(/^[1-9]\d*\/\d{4}$/)
+
 export const invoiceNumberingSchema = z.object({
   year: z.coerce.number().int().min(1000).max(9999),
   nextSequence: z.int().positive()
@@ -88,7 +90,7 @@ export const invoiceSchema = z.discriminatedUnion('status', [
   issuedInvoiceSchema,
   issuedInvoiceSchema.extend({ status: z.literal('paid'), paymentDate: z.iso.date().nullable() })
 ]).refine(invoice => invoice.status === 'draft' || invoice.source !== 'solidtime' || (
-  /^[1-9]\d*\/\d{4}$/.test(invoice.number) && invoice.paymentDueDate !== null
+  directInvoiceNumberSchema.safeParse(invoice.number).success && invoice.paymentDueDate !== null
 ), 'Generated invoices require a direct invoice number and payment due date')
 
 export const invoicePaymentSchema = z.object({

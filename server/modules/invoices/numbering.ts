@@ -12,11 +12,29 @@ async function getHighestIssuedSequence(year: number, database: Pick<typeof db, 
   return issued?.lastSequence ?? 0
 }
 
+export async function setInvoiceCounter(year: number, lastSequence: number, database: Pick<typeof db, 'insert'>) {
+  await database.insert(invoiceCounters).values({ year, lastSequence })
+    .onConflictDoUpdate({ target: invoiceCounters.year, set: { lastSequence } })
+}
+
 export async function getNextInvoiceSequence(year: number, database: Pick<typeof db, 'select'> = db) {
   const highestIssued = await getHighestIssuedSequence(year, database)
   const counter = await database.select().from(invoiceCounters).where(eq(invoiceCounters.year, year)).get()
 
   return Math.max(highestIssued, counter?.lastSequence ?? 0) + 1
+}
+
+export async function raiseInvoiceCounterForDirectInvoice(
+  invoiceNumber: string,
+  issueDate: string,
+  database: Pick<typeof db, 'select' | 'insert'>
+) {
+  const year = Number(issueDate.slice(0, 4))
+  const sequence = Number(invoiceNumber.split('/')[0])
+  const counter = await database.select().from(invoiceCounters).where(eq(invoiceCounters.year, year)).get()
+  if (!counter || sequence > counter.lastSequence) {
+    await setInvoiceCounter(year, sequence, database)
+  }
 }
 
 export function setNextInvoiceSequence(year: number, nextSequence: number) {
@@ -26,8 +44,7 @@ export function setNextInvoiceSequence(year: number, nextSequence: number) {
     }
 
     const lastSequence = nextSequence - 1
-    await tx.insert(invoiceCounters).values({ year, lastSequence })
-      .onConflictDoUpdate({ target: invoiceCounters.year, set: { lastSequence } })
+    await setInvoiceCounter(year, lastSequence, tx)
     return { year, nextSequence }
   })
 }

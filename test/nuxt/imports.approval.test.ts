@@ -108,7 +108,9 @@ describe('approveImport with income documents', () => {
   it('creates a direct invoice as paid without a payment date', async () => {
     const result = await approveImport(importFile, directPayload('1/2024', clientAId))
 
-    expect(result).toEqual({ kind: 'direct', invoiceId: result.invoiceId, expenseId: null })
+    expect(result.kind).toBe('direct')
+    expect(result.invoice).not.toBeNull()
+    expect(result.expense).toBeNull()
     const invoice = await invoiceByNumber('1/2024')
     expect(invoice).toMatchObject({
       source: 'direct',
@@ -149,7 +151,7 @@ describe('approveImport with income documents', () => {
       taxTreatmentText: 'Steuerfreie Unterrichtsleistung gemäß § 4 Nr. 21 UStG.',
       documentId: expect.any(Number)
     })
-    expect(result.invoiceId).toBe(invoice.id)
+    expect(result.invoice?.id).toBe(invoice.id)
   })
 })
 
@@ -159,7 +161,7 @@ describe('approveImport with fee documents', () => {
     await approveImport(importFile, feePayload('9001', 'JU-1000'))
 
     const expense = await expenseByNumber('9001')
-    expect(expense.relatedInvoiceId).toBe(income.invoiceId)
+    expect(expense.relatedInvoiceId).toBe(income.invoice?.id)
   })
 
   it('links a fee approved before its income invoice', async () => {
@@ -169,7 +171,7 @@ describe('approveImport with fee documents', () => {
 
     const income = await approveImport(importFile, junicoIncomePayload('JU-2000', clientBId))
     expense = await expenseByNumber('9002')
-    expect(expense.relatedInvoiceId).toBe(income.invoiceId)
+    expect(expense.relatedInvoiceId).toBe(income.invoice?.id)
   })
 
   it('rejects duplicate expense numbers', async () => {

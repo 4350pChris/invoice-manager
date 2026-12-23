@@ -93,7 +93,7 @@ async function approveDocument(document: ReviewDocument) {
     formData.append('payload', JSON.stringify(document.draft.kind === 'junico-fee'
       ? document.draft
       : { ...document.draft, clientId: document.clientId }))
-    await $fetch('/api/imports/approve', { method: 'POST', body: formData })
+    await $fetch('/api/imports', { method: 'POST', body: formData })
     removeDocument(document.id)
   } catch (error) {
     const message = responseError(error, 'Could not approve this document')

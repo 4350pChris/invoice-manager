@@ -1,10 +1,10 @@
 import { today } from '@internationalized/date'
 import { db } from '@nuxthub/db'
 import { eq } from 'drizzle-orm'
-import { invoiceCounters, invoices } from '#server/db/schema/invoices'
-import { documents } from '~~/server/db/schema/documents'
+import { invoices } from '#server/db/schema/invoices'
+import { storeDocument } from '#server/modules/documents'
 import { getInvoice } from './queries'
-import { getNextInvoiceSequence } from './numbering'
+import { getNextInvoiceSequence, setInvoiceCounter } from './numbering'
 
 export async function finalizeInvoice(id: number) {
   return db.transaction(async (tx) => {
@@ -21,8 +21,7 @@ export async function finalizeInvoice(id: number) {
     const { year } = issueDate
 
     const lastSequence = await getNextInvoiceSequence(year, tx)
-    await tx.insert(invoiceCounters).values({ year, lastSequence })
-      .onConflictDoUpdate({ target: invoiceCounters.year, set: { lastSequence } })
+    await setInvoiceCounter(year, lastSequence, tx)
 
     const details = {
       number: `${lastSequence}/${year}`,
@@ -51,10 +50,7 @@ export async function createInvoiceDocument(id: number, pdf: Buffer) {
       throw createError({ statusCode: 409, message: 'Only finalized invoices can have a document attached' })
     }
 
-    const document = await tx.insert(documents).values({
-      filename: `Rechnung_${invoice.number.replace('/', '-')}.pdf`,
-      data: pdf
-    }).returning().get()
+    const document = await storeDocument(tx, `Rechnung_${invoice.number.replace('/', '-')}.pdf`, pdf)
 
     await tx.update(invoices).set({ documentId: document.id }).where(eq(invoices.id, invoice.id))
 
