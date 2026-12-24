@@ -21,10 +21,10 @@ Details follow the official docs (`enablebanking.com/docs/api/quick-start`), rea
 
 1. Signup and application in the Enable Banking Control Panel. A production application activates in restricted mode without contract or KYB.
 2. Authentication uses an RSA private key from the application settings to sign a JWT; the API exchanges it for an access token. Keys live in the environment, never in the repository.
-3. Restricted mode links the user's own accounts through the Control Panel link flow (see `enablebanking.com/docs/api/linked-accounts`); the redirect lands on the public forwarding endpoint.
+3. The Control Panel activates the application once through "Activate by linking accounts" (see `enablebanking.com/docs/api/linked-accounts`): the user links one own account through the Enable Banking and bank consent pages. This activation only switches the application to restricted mode; it does not authorize API access for the application.
 4. `GET /aspsps/` lists banks; the Trade Republic institution is identified by name and BIC at link time.
 5. `GET /accounts/` lists the linked accounts; `GET /accounts/{uid}/transactions/?date_from=...` returns booked transactions with amount, currency, date, and counterparty (name, BIC/IBAN where available).
-6. Consent lasts up to six months for most banks; after that the user re-authenticates through the link flow. The UI shows the consent state and offers reconnect.
+6. Consent lasts up to six months for most banks; after that the user re-authenticates through the application's connect flow. The UI shows the consent state and offers reconnect.
 7. Banks limit background fetches to about four per day per account. The daily task stays far below that limit.
 
 ## Data model

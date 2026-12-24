@@ -24,3 +24,5 @@ logs
 !.env.example
 
 examples
+private.key
+public.crt
