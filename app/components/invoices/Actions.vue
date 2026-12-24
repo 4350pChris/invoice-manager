@@ -26,8 +26,8 @@ const { execute: deleteInvoice, loading: isDeleting } = useMutation(async () => 
   await $fetch(`/api/invoices/${id}`, { method: 'DELETE' })
   await navigateTo('/invoices')
 }, {
-  success: 'Draft deleted',
-  error: 'Could not delete draft'
+  success: 'Invoice deleted',
+  error: 'Could not delete invoice'
 })
 </script>
 
@@ -91,9 +91,10 @@ const { execute: deleteInvoice, loading: isDeleting } = useMutation(async () => 
     @click="regenerateInvoice({ clientId: invoice.clientId, year: invoice.year, month: invoice.month })"
   />
   <UModal
-    v-if="invoice.status === 'draft'"
-    title="Delete draft?"
-    description="The draft and its work entries will be deleted."
+    :title="invoice.status === 'draft' ? 'Delete draft?' : 'Delete invoice?'"
+    :description="invoice.status === 'draft'
+      ? 'The draft and its work entries will be deleted.'
+      : 'The invoice, its billable rows and its emails will be deleted. Its invoice number becomes available for re-import.'"
   >
     <UButton
       label="Delete"
@@ -111,7 +112,7 @@ const { execute: deleteInvoice, loading: isDeleting } = useMutation(async () => 
         @click="close"
       />
       <UButton
-        label="Delete draft"
+        :label="invoice.status === 'draft' ? 'Delete draft' : 'Delete invoice'"
         color="error"
         :loading="isDeleting"
         @click="deleteInvoice"

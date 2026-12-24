@@ -1,46 +1,15 @@
 import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@nuxthub/db'
-import { invoiceCounters, invoiceRows, invoices } from '../../server/db/schema/invoices'
+import { invoiceCounters, invoiceRows } from '../../server/db/schema/invoices'
 import { expenses } from '../../server/db/schema/expenses'
 import { approveImport } from '../../server/modules/imports/approval'
-import type { ImportFile } from '../../server/modules/imports/approval'
 import type { ApprovalPayload } from '#shared/schemas/imports'
 import { exampleAddressText, seedClient } from './database'
+import { directPayload, importFile, invoiceByNumber } from './fixtures'
 
-const importFile: ImportFile = {
-  filename: 'import.pdf',
-  data: Buffer.from('%PDF-imported test document')
-}
-
-type DirectApproval = Extract<ApprovalPayload, { kind: 'direct' }>
 type JunicoIncomeApproval = Extract<ApprovalPayload, { kind: 'junico-income' }>
 type FeeApproval = Extract<ApprovalPayload, { kind: 'junico-fee' }>
-
-function directPayload(invoiceNumber: string, clientId: number): DirectApproval {
-  return {
-    kind: 'direct',
-    lineItems: [{
-      project: 'Backend',
-      description: 'Projektthemen',
-      hours: 13 + 40 / 60,
-      rateCents: 4000,
-      amountCents: 54667
-    }],
-    invoiceNumber,
-    issueDate: '2024-11-03',
-    year: 2024,
-    month: 10,
-    clientName: 'Example Client A',
-    clientAddress: exampleAddressText,
-    vatRateBasisPoints: 1900,
-    netAmountCents: 100000,
-    vatAmountCents: 19000,
-    grossAmountCents: 119000,
-    paymentPeriodDays: 30,
-    clientId
-  }
-}
 
 function junicoIncomePayload(invoiceNumber: string, clientId: number): JunicoIncomeApproval {
   return {
@@ -89,12 +58,6 @@ function feePayload(invoiceNumber: string, relatedInvoiceNumber: string): FeeApp
     vatAmountCents: 1064,
     grossAmountCents: 6664
   }
-}
-
-async function invoiceByNumber(number: string) {
-  const row = await db.select().from(invoices).where(eq(invoices.number, number)).get()
-  expect(row).toBeDefined()
-  return row as typeof invoices.$inferSelect
 }
 
 async function expenseByNumber(invoiceNumber: string) {
