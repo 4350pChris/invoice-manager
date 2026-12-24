@@ -54,6 +54,11 @@ export default defineNuxtConfig({
       apiToken: '',
       organizationId: ''
     },
+    enablebanking: {
+      baseUrl: 'https://api.enablebanking.com',
+      appId: '',
+      privateKey: ''
+    },
     smtp: {
       host: '',
       port: 587,

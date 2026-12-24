@@ -46,11 +46,16 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   process.env.LIBSQL_URL = url
 
   const client = createClient({ url })
-  const migration = readFileSync(join(process.cwd(), 'server/db/migrations/sqlite/0000_initial.sql'), 'utf8')
-  for (const statement of migration.split('--> statement-breakpoint')) {
-    const trimmed = statement.trim()
-    if (trimmed) {
-      await client.execute(trimmed)
+  // Apply every migration in order; the schema files stay small squashed
+  // releases, so no statement ordering can be assumed.
+  const migrationDir = join(process.cwd(), 'server/db/migrations/sqlite')
+  for (const file of readdirSync(migrationDir).filter(name => name.endsWith('.sql')).sort()) {
+    const migration = readFileSync(join(migrationDir, file), 'utf8')
+    for (const statement of migration.split('--> statement-breakpoint')) {
+      const trimmed = statement.trim()
+      if (trimmed) {
+        await client.execute(trimmed)
+      }
     }
   }
   client.close()

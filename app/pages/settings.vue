@@ -106,6 +106,8 @@ const { execute: createClient, loading: creatingClient } = useMutation(async (se
       </UCard>
 
       <InvoicesNumberingSettings />
+
+      <SettingsBankConnection />
     </div>
   </div>
 </template>
