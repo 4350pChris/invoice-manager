@@ -9,9 +9,9 @@ interface BankAccount {
 interface BankConnection {
   status: 'pending' | 'authorized' | 'expired' | 'revoked' | 'failed'
   aspspName: string
-  aspspCountry: string
   accounts: BankAccount[]
   accessValidUntil: string | null
+  lastSyncedAt: string | null
   lastError: string | null
 }
 
@@ -70,6 +70,14 @@ const { execute: disconnect, loading: disconnecting } = useMutation(async () => 
 }, {
   success: 'Bank disconnected',
   error: 'Could not disconnect the bank'
+})
+
+const { execute: fetchTransactions, loading: fetchingTransactions } = useMutation(async () => {
+  await $fetch('/api/bank/sync', { method: 'POST' })
+  await status.refresh()
+}, {
+  success: 'Transactions fetched',
+  error: 'Could not fetch transactions'
 })
 
 const connection = computed(() => status.data.value?.connection ?? null)
@@ -135,6 +143,12 @@ const isConnected = computed(() => connection.value?.status === 'authorized')
             >
               Consent valid until {{ new Date(connection.accessValidUntil).toLocaleDateString() }}
             </p>
+            <p
+              v-if="connection.lastSyncedAt"
+              class="text-sm text-muted"
+            >
+              Last fetched {{ new Date(connection.lastSyncedAt).toLocaleString() }}
+            </p>
           </div>
           <ul class="divide-y divide-default">
             <li
@@ -149,6 +163,14 @@ const isConnected = computed(() => connection.value?.status === 'authorized')
         </div>
 
         <div class="flex gap-2">
+          <UButton
+            v-if="isConnected"
+            label="Fetch transactions"
+            icon="i-lucide-refresh-cw"
+            variant="ghost"
+            :loading="fetchingTransactions"
+            @click="fetchTransactions()"
+          />
           <UButton
             :label="isConnected ? 'Reconnect' : 'Connect bank'"
             icon="i-lucide-plus"

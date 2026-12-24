@@ -80,7 +80,8 @@ export default defineNuxtConfig({
       tasks: true
     },
     scheduledTasks: {
-      '0 6 1 * *': 'create-monthly-drafts'
+      '0 6 1 * *': 'create-monthly-drafts',
+      '0 5 * * *': 'sync-bank-transactions'
     },
     externals: {
       traceInclude: libsqlBindings
