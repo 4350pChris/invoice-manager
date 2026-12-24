@@ -1,31 +1,41 @@
-# Multi-stage image. The build stage installs everything, builds the
-# self-contained .output and prunes node_modules to production dependencies.
-# The runtime stage takes the result plus the Chromium headless shell (enough
-# for PDF rendering, roughly 400 MB smaller than installing full Chromium).
-# Built on the target architecture so Nitro includes the matching native
-# libSQL bindings.
+# syntax=docker/dockerfile:1
+# Multi-stage image. The build stage installs everything and builds the
+# self-contained .output. The runtime stage ships only .output plus the
+# migration SQL files: the server resolves its dependencies from the traced
+# .output/server/node_modules, and migrations run through
+# scripts/db-migrate.mjs, which reuses @nuxthub/core's own migration logic
+# without needing a full `nuxt prepare` at startup. The Chromium headless
+# shell is enough for PDF rendering (roughly 400 MB smaller than full
+# Chromium). Built on the target architecture so libSQL gets the matching
+# native binding.
 FROM node:26-bookworm-slim AS build
 WORKDIR /app
 # Node 26 images no longer bundle corepack.
 RUN npm install --global corepack && corepack enable
 COPY . .
-# Build, then prune to production dependencies only. The pruned tree stays
-# because `nuxt-db migrate` re-runs `nuxt prepare` at container start, which
-# loads the Nuxt config and therefore the production module tree.
-# --ignore-scripts skips the root postinstall (nuxt prepare), which is
-# re-run at startup anyway. Playwright is stripped from node_modules
-# afterwards: the server resolves it from .output/server/node_modules (the
-# cp above), and the runtime stage copies real playwright directories to
-# the same paths, which would collide with pnpm's symlinks.
+# Build, then collect everything the runtime needs into .output:
+# - playwright/playwright-core as real directories (the pnpm symlinks are
+#   unusable from the runtime stage), so the browser layer can be installed
+#   from them and cached;
+# - @nuxthub/core (patched), pathe, unstorage, destr and anymatch: the
+#   import closure of scripts/db-migrate.mjs beyond what nitro already
+#   traced into .output/server/node_modules;
+# - the libSQL native binding for this platform: .output was traced from
+#   source and @libsql/client loads the binding at runtime;
+# - the migrate runner itself, placed inside .output/server so its imports
+#   resolve from .output/server/node_modules.
 RUN pnpm install --frozen-lockfile && pnpm build \
-  && pnpm prune --prod --ignore-scripts \
   && cp -rL node_modules/playwright "$(dirname "$(realpath node_modules/playwright)")/playwright-core" .output/server/node_modules/ \
-  && rm -rf node_modules/playwright node_modules/playwright-core node_modules/.bin/playwright node_modules/.pnpm/playwright@* node_modules/.pnpm/playwright-core@*
+  && CORE=$(realpath node_modules/@nuxthub/core) && STORE=$(dirname "$(dirname "$CORE")") \
+  && mkdir -p .output/server/node_modules/@nuxthub .output/server/node_modules/@libsql \
+  && cp -rL "$CORE" .output/server/node_modules/@nuxthub/core \
+  && cp -rL "$STORE/pathe" "$STORE/unstorage" "$STORE/destr" .output/server/node_modules/ \
+  && cp -rL "$(dirname "$(realpath "$STORE/unstorage")")/anymatch" .output/server/node_modules/ \
+  && cp -rL node_modules/.pnpm/@libsql+linux-*@*/node_modules/@libsql/linux-* .output/server/node_modules/@libsql/ \
+  && cp scripts/db-migrate.mjs .output/server/db-migrate.mjs
 
 FROM node:26-bookworm-slim
 WORKDIR /app
-# Production mode keeps the dev-only Nuxt modules (eslint, test-utils) out
-# of the startup `nuxt prepare` (see nuxt.config.ts).
 ENV NODE_ENV=production
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
 # Copy the playwright CLI first so the browser layer stays cached across
@@ -36,10 +46,13 @@ COPY --from=build /app/.output/server/node_modules/playwright-core node_modules/
 # apt lists afterwards.
 RUN node node_modules/playwright/cli.js install --with-deps chromium-headless-shell \
   && rm -rf /var/lib/apt/lists/*
-COPY --from=build /app/. ./
-# Ships the pruned node_modules, .output, .nuxt and the source files
-# (nuxt.config.ts, server/db) that the startup `nuxt prepare` of
-# `nuxt-db migrate` reads and regenerates from.
+# The SQL files only: drizzle's meta/ snapshots must not ship, the migration
+# runner would try to execute them (the build-time NuxtHub copy filters the
+# same way).
+COPY --from=build /app/.output ./.output
+# Only *.sql — drizzle's meta/ snapshots must not land in the migrations dir
+# (the runner executes every file it finds there as SQL).
+COPY --from=build /app/server/db/migrations/sqlite/*.sql .data/db/migrations/sqlite/
 
 # Apply pending migrations, then start the server.
-ENTRYPOINT ["sh", "-c", "node_modules/.bin/nuxt-db migrate && exec node .output/server/index.mjs"]
+ENTRYPOINT ["sh", "-c", "node .output/server/db-migrate.mjs && exec node .output/server/index.mjs"]
