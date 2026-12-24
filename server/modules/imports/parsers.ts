@@ -22,8 +22,14 @@ const feePattern = /([\d.,]+) € × (\d+) % Community Fee/
 const directPaymentPattern = /innerhalb von (\d+) Tagen/
 const junicoPaymentPattern = /innerhalb von (\d+) Tagen \(bis zum (\d{2}\.\d{2}\.\d{4})\)/
 
-function parseAmountCents(text: string): number {
-  const value = Number(text.replace(/[^\d.,-]/g, '').replace(',', '.'))
+// German amounts use a dot as the thousands separator and a comma as the
+// decimal separator. A lone dot is therefore always a thousands separator.
+export function parseAmountCents(text: string): number {
+  const cleaned = text.replace(/[^\d.,-]/g, '')
+  const normalized = cleaned.includes(',')
+    ? cleaned.replace(/\./g, '').replace(',', '.')
+    : cleaned.replace(/\./g, '')
+  const value = Number(normalized)
   if (Number.isNaN(value)) {
     throw new Error(`Could not parse amount: ${text}`)
   }

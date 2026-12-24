@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { detectImportKind, extractDocument } from '../../server/modules/imports/parsers'
+import { detectImportKind, extractDocument, parseAmountCents } from '../../server/modules/imports/parsers'
 import { extractPdfText } from '../../server/modules/imports/pdf'
 
 function example(name: string): Buffer {
@@ -185,6 +185,19 @@ describe('Junico income parser', () => {
         amountCents: 56000
       }
     })
+  })
+})
+
+describe('German amount parsing', () => {
+  it.each([
+    ['1.050,00 €', 105000],
+    ['1.234.567,89 €', 123456789],
+    ['250,00', 25000],
+    ['1.050', 105000],
+    ['42', 4200],
+    ['0,00', 0]
+  ])('parses %s as %i cents', (text, cents) => {
+    expect(parseAmountCents(text)).toBe(cents)
   })
 })
 
