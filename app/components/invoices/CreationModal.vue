@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ClientRecord } from '#shared/schemas/clients'
 import { invoiceSelectionSchema, type InvoiceSelection } from '~~/shared/schemas/invoices'
-import { today, getLocalTimeZone } from '@internationalized/date'
+import { previousBillingPeriod } from '~~/shared/utils/billingPeriod'
 
 const { clients } = defineProps<{
   clients: ClientRecord[] | undefined
@@ -11,7 +11,7 @@ const emit = defineEmits<{
   submit: [selection: InvoiceSelection, close: () => void]
 }>()
 
-const pastMonth = today(getLocalTimeZone()).subtract({ months: 1 })
+const pastMonth = previousBillingPeriod()
 
 const state = shallowRef<Partial<InvoiceSelection>>({
   year: pastMonth.year,
