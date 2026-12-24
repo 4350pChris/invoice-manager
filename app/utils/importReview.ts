@@ -23,16 +23,28 @@ export interface LinkedIncomeInfo {
   inBatch: boolean
 }
 
-function normalizeClientName(name: string) {
-  return name.normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()
+// The suggestion splits names into words and ignores case. It matches when
+// every word of the shorter name appears in the longer one, and only when
+// exactly one client fits, so ambiguous names get no suggestion.
+function nameTokens(name: string) {
+  return name
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(token => token.length > 1)
 }
 
 export function suggestClient(name: string, clients: ClientRecord[]) {
-  const normalized = normalizeClientName(name)
-  if (!normalized) {
+  const tokens = nameTokens(name)
+  if (tokens.length === 0) {
     return undefined
   }
-  const matches = clients.filter(client => normalizeClientName(client.name) === normalized)
+  const matches = clients.filter((client) => {
+    const clientTokens = nameTokens(client.name)
+    const [shorter, longer] = clientTokens.length <= tokens.length
+      ? [clientTokens, tokens]
+      : [tokens, clientTokens]
+    return shorter.length > 0 && shorter.every(token => longer.includes(token))
+  })
   return matches.length === 1 ? matches[0] : undefined
 }
 
