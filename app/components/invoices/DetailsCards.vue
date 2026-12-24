@@ -28,7 +28,7 @@ const { invoice } = defineProps<{ invoice: InvoiceRecord }>()
         <dt>Source</dt>
         <dd>{{ invoice.source }}</dd>
         <dt>Billing period</dt>
-        <dd>{{ new Date(invoice.year, invoice.month - 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) }}</dd>
+        <dd>{{ formatMonthYear(invoice) }}</dd>
         <template v-if="invoice.status !== 'draft'">
           <dt>Issue date</dt>
           <dd>{{ invoice.issueDate }}</dd>

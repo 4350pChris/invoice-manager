@@ -53,11 +53,7 @@ const columns = computed<TableColumn<InvoiceRecord>[]>(() => [
     accessorFn: row => row.year,
     header: ({ column }) => filterHeader(column, 'Period', yearOptions.value),
     filterFn: 'equals',
-    cell: ({ row }) => {
-      const { year, month } = row.original
-      const asDate = new Date(year, month - 1)
-      return asDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-    }
+    cell: ({ row }) => formatMonthYear(row.original)
   },
   {
     accessorKey: 'number',

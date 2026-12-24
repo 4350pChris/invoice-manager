@@ -19,6 +19,9 @@ const links = [{
 }, {
   label: 'Invoices',
   to: '/invoices'
+}, {
+  label: 'Expenses',
+  to: '/expenses'
 }
 ]
 </script>
