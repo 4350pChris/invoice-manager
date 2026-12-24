@@ -46,6 +46,14 @@ function parseDateIso(text: string): string {
   return `${match[3]}-${match[2]}-${match[1]}`
 }
 
+// Handwritten invoices may zero-pad the sequence (09/2026). The app's own
+// numbering is unpadded (`${sequence}/${year}`), so normalize to keep the
+// schema pattern, duplicate detection, and the counter lineage consistent.
+function parseInvoiceNumber(text: string): string {
+  const [sequence, year] = text.split('/')
+  return `${Number(sequence)}/${year}`
+}
+
 function parseGermanMonth(name: string): number {
   const month = germanMonths[name.toLowerCase()]
   if (!month) {
@@ -115,7 +123,7 @@ function parsePeriodMonthYear(text: string): { year: number, month: number } {
 }
 
 function parseDirectInvoice(pages: PdfPageText[]): ExtractedDocument {
-  const invoiceNumber = group(firstMatch(pages, /Rechnungsnummer: (\d+\/\d{4})/), 1)
+  const invoiceNumber = parseInvoiceNumber(group(firstMatch(pages, /Rechnungsnummer: (\d+\/\d{4})/), 1))
 
   const firstPage = pages[0]
   if (!firstPage) {

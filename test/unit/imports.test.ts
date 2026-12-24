@@ -10,6 +10,7 @@ function example(name: string): Buffer {
 }
 
 const directPdf = () => example('direct-october.pdf')
+const zeroPaddedPdf = () => example('direct-september.pdf')
 const taxedPdf = () => example('Junico Rechnung JU-2600000001_With_VAT.pdf')
 const exemptPdf = () => example('Junico Rechnung JU-2600000002.pdf')
 const feePdf = () => example('Junico Rechnung 2711000001_JU-2600000002_Community_Fees.pdf')
@@ -40,6 +41,23 @@ describe('direct invoice parser', () => {
       paymentPeriodDays: 30
     })
     expect(extracted.clientAddress).toContain('Musterstraße 1')
+  })
+
+  it('normalizes the zero-padded sequence of the September invoice', async () => {
+    const extracted = await extractDocument(zeroPaddedPdf())
+    expect(extracted).toMatchObject({
+      kind: 'direct',
+      invoiceNumber: '9/2026',
+      issueDate: '2026-10-08',
+      year: 2026,
+      month: 9,
+      clientName: 'Beispiel GmbH',
+      netAmountCents: 139968,
+      vatAmountCents: 26594,
+      grossAmountCents: 166562,
+      vatRateBasisPoints: 1900,
+      paymentPeriodDays: 30
+    })
   })
 })
 
