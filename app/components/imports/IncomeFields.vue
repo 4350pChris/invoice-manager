@@ -25,8 +25,8 @@ function nullableNumber(value: number | undefined) {
   return value === undefined ? null : Math.round(value)
 }
 
-function formatHours(hours: number) {
-  return String(Math.round(hours * 100) / 100)
+function formatHours(hours: number | null) {
+  return hours === null ? '—' : String(Math.round(hours * 100) / 100)
 }
 </script>
 

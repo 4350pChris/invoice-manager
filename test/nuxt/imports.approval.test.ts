@@ -20,6 +20,7 @@ type FeeApproval = Extract<ApprovalPayload, { kind: 'junico-fee' }>
 function directPayload(invoiceNumber: string, clientId: number): DirectApproval {
   return {
     kind: 'direct',
+    lineItems: [],
     invoiceNumber,
     issueDate: '2024-11-03',
     year: 2024,
