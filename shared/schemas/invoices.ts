@@ -5,6 +5,7 @@ import {
   amountCentsSchema,
   billingMonthSchema,
   billingYearSchema,
+  clientIdSchema,
   vatRateBasisPointsSchema
 } from './domain'
 
@@ -20,7 +21,7 @@ export const invoiceNumberingSchema = z.object({
 export const invoiceSelectionSchema = z.object({
   year: billingYearSchema,
   month: billingMonthSchema,
-  clientId: z.int().positive()
+  clientId: clientIdSchema
 })
 
 const timeEntrySchema = z.object({

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+export const clientIdSchema = z.int().positive()
 export const amountCentsSchema = z.int().nonnegative()
 export const vatRateBasisPointsSchema = z.int().min(0).max(10000)
 export const feePercentSchema = z.int().nonnegative()

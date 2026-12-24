@@ -4,6 +4,7 @@ import {
   amountCentsSchema,
   billingMonthSchema,
   billingYearSchema,
+  clientIdSchema,
   feePercentSchema,
   paymentPeriodDaysSchema,
   vatRateBasisPointsSchema
@@ -81,8 +82,8 @@ export const extractedDocumentSchema = z.discriminatedUnion('kind', [
 export type ExtractedDocument = z.infer<typeof extractedDocumentSchema>
 
 export const approvalPayloadSchema = z.discriminatedUnion('kind', [
-  extractedDirectSchema.extend({ clientId: z.number().int() }),
-  extractedJunicoIncomeSchema.extend({ clientId: z.number().int() }),
+  extractedDirectSchema.extend({ clientId: clientIdSchema }),
+  extractedJunicoIncomeSchema.extend({ clientId: clientIdSchema }),
   extractedJunicoFeeSchema
 ])
 
