@@ -33,6 +33,7 @@ export async function sendInvoice(id: number, message: InvoiceEmail) {
 
   const result = await smtp.sendMail({
     to: email.recipient,
+    bcc: email.bcc,
     subject: email.subject,
     text: email.body,
     attachments: [{ filename: document.filename, content: document.data }]

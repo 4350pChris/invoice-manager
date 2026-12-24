@@ -49,6 +49,9 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
+    public: {
+      defaultBcc: ''
+    },
     pdfRenderOrigin: 'http://localhost:3000',
     solidtime: {
       baseUrl: '',

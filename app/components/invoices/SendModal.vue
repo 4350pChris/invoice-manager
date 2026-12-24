@@ -3,11 +3,16 @@ import { invoiceEmailSchema, type InvoiceEmail, type InvoiceRecord } from '#shar
 
 const { invoice } = defineProps<{ invoice: InvoiceRecord }>()
 const emit = defineEmits<{ sent: [invoice: InvoiceRecord] }>()
+
+const { defaultBcc } = useRuntimeConfig().public
+
 const open = ref(false)
 const period = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' })
   .format(new Date(Date.UTC(invoice.year, invoice.month - 1)))
+
 const state = reactive<InvoiceEmail>({
   recipient: invoice.client.invoiceRecipientEmail ?? '',
+  bcc: defaultBcc || undefined,
   subject: `Rechnung für ${period}`,
   body: `Anbei die Rechnung für ${period}`
 })
@@ -44,6 +49,16 @@ const { execute: send, loading: isSending } = useMutation(async () => {
         >
           <UInput
             v-model="state.recipient"
+            type="email"
+            class="w-full"
+          />
+        </UFormField>
+        <UFormField
+          label="Bcc"
+          name="bcc"
+        >
+          <UInput
+            v-model="state.bcc"
             type="email"
             class="w-full"
           />

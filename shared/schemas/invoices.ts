@@ -100,6 +100,7 @@ export const invoicePaymentSchema = z.object({
 
 export const invoiceEmailSchema = z.object({
   recipient: z.email(),
+  bcc: z.email().optional(),
   subject: z.string().trim().min(1),
   body: z.string().trim().min(1)
 })
