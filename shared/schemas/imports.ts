@@ -37,7 +37,8 @@ const extractedDirectSchema = z.object({
   netAmountCents: amountCentsSchema,
   vatAmountCents: amountCentsSchema,
   grossAmountCents: amountCentsSchema,
-  paymentPeriodDays: paymentPeriodDaysSchema.nullable()
+  paymentPeriodDays: paymentPeriodDaysSchema.nullable(),
+  lineItems: z.array(extractedLineItemSchema)
 })
 
 const extractedJunicoIncomeSchema = z.object({

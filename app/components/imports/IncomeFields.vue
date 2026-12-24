@@ -24,6 +24,10 @@ watch(suggestedClient, (client) => {
 function nullableNumber(value: number | undefined) {
   return value === undefined ? null : Math.round(value)
 }
+
+function formatHours(hours: number) {
+  return String(Math.round(hours * 100) / 100)
+}
 </script>
 
 <template>
@@ -161,6 +165,20 @@ function nullableNumber(value: number | undefined) {
         Line item: {{ draft.lineItem.description }}, {{ draft.lineItem.hours ?? '—' }} h ×
         {{ formatAmount(draft.lineItem.rateCents) }} = {{ formatAmount(draft.lineItem.amountCents) }}
       </p>
+      <UFormField
+        v-if="draft.kind === 'direct' && draft.lineItems.length"
+        label="Line items"
+        class="sm:col-span-2"
+      >
+        <p
+          v-for="item in draft.lineItems"
+          :key="item.description"
+          class="text-sm text-muted"
+        >
+          {{ item.description }}: {{ formatHours(item.hours) }} h ×
+          {{ formatAmount(item.rateCents) }} = {{ formatAmount(item.amountCents) }}
+        </p>
+      </UFormField>
     </div>
   </div>
 </template>

@@ -114,6 +114,84 @@ function itemsNear(pages: PdfPageText[], y: number, tolerance: number): PdfTextI
   return []
 }
 
+// The direct template prints its work table in fixed columns. All cells of a
+// row share one y; wrapped descriptions continue on their own lines 12-13pt
+// below the row, inside the description column only.
+function parseDirectLineItems(pages: PdfPageText[]): ExtractedLineItem[] {
+  const firstPage = pages[0]
+  if (!firstPage) {
+    return []
+  }
+  const netLine = findLine(pages, /Nettobetrag/)
+  const projektItem = firstPage.items.find(item => item.text === 'Projekt')
+  if (!netLine || !projektItem) {
+    return []
+  }
+  const headerRow = itemsNear(pages, projektItem.y, LINE_TOLERANCE)
+  const columnX = (label: string) => headerRow.find(item => item.text === label)?.x
+  const stundenX = columnX('Stunden')
+  const minutenX = columnX('Minuten')
+  const taetigkeitX = columnX('Tätigkeit')
+  const stundensatzX = columnX('Stundensatz')
+  const verguetungX = columnX('Vergütung')
+  if (stundenX === undefined || minutenX === undefined || taetigkeitX === undefined
+    || stundensatzX === undefined || verguetungX === undefined) {
+    return []
+  }
+
+  const inRange = (item: PdfTextItem, left: number, right: number) =>
+    item.x >= left && item.x < right
+
+  // A row y must carry numbers in both the hours and the minutes column;
+  // that filters wrapped project names, which only reach the project column.
+  const rowYs = [...new Set(firstPage.items
+    .filter(item =>
+      item.y < projektItem.y - LINE_TOLERANCE
+      && item.y > netLine.y
+      && inRange(item, stundenX - 5, minutenX - 5)
+      && item.text !== '€')
+    .map(item => item.y))]
+    .filter(rowY => itemsNear(pages, rowY, LINE_TOLERANCE).some(item =>
+      inRange(item, minutenX - 5, taetigkeitX - 5) && item.text !== '€'))
+    .sort((a, b) => b - a)
+
+  const lineItems: ExtractedLineItem[] = []
+  for (const [index, rowY] of rowYs.entries()) {
+    const rowItems = itemsNear(pages, rowY, LINE_TOLERANCE)
+    const hoursItem = rowItems.find(item => inRange(item, stundenX - 5, minutenX - 5) && item.text !== '€')
+    const minutesItem = rowItems.find(item => inRange(item, minutenX - 5, taetigkeitX - 5) && item.text !== '€')
+    const rateItem = rowItems.find(item => inRange(item, stundensatzX - 5, verguetungX - 5) && item.text !== '€')
+    const amountItem = rowItems.find(item => item.x >= verguetungX - 5 && item.text !== '€')
+    if (!hoursItem || !minutesItem || !rateItem || !amountItem) {
+      continue
+    }
+    const nextRowY = rowYs[index + 1]
+    const rowDescription = firstPage.items
+      .filter(item =>
+        inRange(item, taetigkeitX - 5, stundensatzX - 5)
+        && Math.abs(item.y - rowY) <= LINE_TOLERANCE)
+      .sort((a, b) => a.x - b.x)
+    const continuationItems = firstPage.items
+      .filter(item =>
+        inRange(item, taetigkeitX - 5, stundensatzX - 5)
+        && item.y < rowY - LINE_TOLERANCE
+        && item.y > (nextRowY ?? netLine.y) + LINE_TOLERANCE)
+      .sort((a, b) => b.y - a.y)
+    const description = [...rowDescription, ...continuationItems]
+      .map(item => item.text)
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    lineItems.push({
+      description,
+      hours: Number(hoursItem.text) + Number(minutesItem.text) / 60,
+      rateCents: parseAmountCents(rateItem.text),
+      amountCents: parseAmountCents(amountItem.text)
+    })
+  }
+  return lineItems
+}
+
 function parsePeriodMonthYear(text: string): { year: number, month: number } {
   const match = /([\p{L}]+) (\d{4})/u.exec(text)
   if (!match || !match[1] || !match[2]) {
@@ -166,7 +244,8 @@ function parseDirectInvoice(pages: PdfPageText[]): ExtractedDocument {
     netAmountCents,
     vatAmountCents,
     grossAmountCents,
-    paymentPeriodDays: paymentMatch ? Number(group(paymentMatch, 1)) : null
+    paymentPeriodDays: paymentMatch ? Number(group(paymentMatch, 1)) : null,
+    lineItems: parseDirectLineItems(pages)
   }
 }
 
