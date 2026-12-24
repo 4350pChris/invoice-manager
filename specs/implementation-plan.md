@@ -112,9 +112,9 @@ Verified in the checkpoint review: the full manual Beispiel monthly workflow fro
 
 Checkpoint: Complete the manual Beispiel monthly workflow from Solidtime import to email delivery, including database persistence, settings, PDF preview and generated document downloads. Verify the Docker deployment build and private-network configuration. Review with the user.
 
-### Milestone 2 — Historical data (in progress)
+### Milestone 2 — Historical data (complete)
 
-Extraction, the extract endpoint, the review view, approval, invoice and expense pages, PDF downloads and seed tasks are implemented. The checkpoint passed in an isolated test database on 2026-12-24: all four example PDFs were extracted, reviewed and approved; duplicate approval returned 409; the fee linked to its exempt income invoice; the 2026 direct counter updated to 10; and stored invoice and expense PDFs matched the original files. The exempt tax treatment text extraction was corrected to exclude the adjacent `Gesamt` label. Review with the user.
+Extraction, the extract endpoint, the review view, approval, invoice and expense pages, PDF downloads and seed tasks are implemented. The checkpoint passed in an isolated test database on 2026-12-24: all four example PDFs were extracted, reviewed and approved; duplicate approval returned 409; the fee linked to its exempt income invoice; the 2026 direct counter updated to 10; and stored invoice and expense PDFs matched the original files. The exempt tax treatment text extraction was corrected to exclude the adjacent `Gesamt` label.
 
 | Stage | Work | Acceptance criteria |
 |---|---|---|
@@ -122,7 +122,9 @@ Extraction, the extract endpoint, the review view, approval, invoice and expense
 
 Checkpoint: Import the four example documents in a test environment, review the extracted fields, confirm duplicate prevention, fee linkage and yearly counter updates, and verify that the original PDFs are available. Review with the user.
 
-### Milestone 3 — Financial dashboard
+### Milestone 3 — Financial dashboard (complete)
+
+The reporting endpoint and dashboard page are implemented. The checkpoint passed in an isolated test database on 2026-12-24: metrics, monthly chart, client revenue, filters and tax totals matched the stored invoice, expense and payment records, including VAT-exempt Junico income and its linked fee. Payment-date cash received and outstanding invoices were verified, and the dashboard loaded in the browser with no errors.
 
 | Stage | Work | Acceptance criteria |
 |---|---|---|

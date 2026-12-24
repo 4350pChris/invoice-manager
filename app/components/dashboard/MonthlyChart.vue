@@ -14,19 +14,23 @@ const data = computed(() => monthly.map(item => ({
 
 <template>
   <UCard title="Monthly revenue and expenses">
-    <UChart
-      v-if="data.length > 0"
-      type="bar"
-      :data="data"
-      index="period"
-      :categories="[
-        { key: 'revenue', label: 'Revenue' },
-        { key: 'expenses', label: 'Expenses' }
-      ]"
-      :format="formatAmount"
-      :height="280"
-      aria-label="Monthly revenue and expenses"
-    />
+    <ClientOnly v-if="data.length > 0">
+      <UChart
+        type="bar"
+        :data="data"
+        index="period"
+        :categories="[
+          { key: 'revenue', label: 'Revenue' },
+          { key: 'expenses', label: 'Expenses' }
+        ]"
+        :format="formatAmount"
+        :height="280"
+        aria-label="Monthly revenue and expenses"
+      />
+      <template #fallback>
+        <div style="height: 280px" />
+      </template>
+    </ClientOnly>
     <p
       v-else
       class="text-sm text-muted"
