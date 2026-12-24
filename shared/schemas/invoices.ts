@@ -35,7 +35,9 @@ const timeEntrySchema = z.object({
 })
 
 export const projectRowSchema = z.object({
-  projectId: z.uuid(),
+  // Tracked-time rows carry the solidtime project id; imported rows simply
+  // carry the project name — the column is plain text either way.
+  projectId: z.string().nonempty(),
   projectName: z.string().nonempty(),
   durationSeconds,
   durationMinutes: z.int().nonnegative(),

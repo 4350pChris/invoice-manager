@@ -1,5 +1,4 @@
 import { and, eq, isNull } from 'drizzle-orm'
-import { createHash } from 'node:crypto'
 import { db } from '@nuxthub/db'
 import { clientSchema } from '#shared/schemas/clients'
 import { expenseRecordSchema, type ExpenseRecord } from '#shared/schemas/expenses'
@@ -57,19 +56,8 @@ function approveFeeImport(file: ImportFile, payload: Extract<ApprovalPayload, { 
   })
 }
 
-// invoice_rows.projectId is free text in the import path, but the API
-// schema validates rows with a UUID pattern. Derive a stable UUID from
-// the project name so the same project always maps to the same id.
-function projectIdFor(projectName: string): string {
-  const digest = createHash('sha256').update(projectName).digest('hex')
-  return [
-    digest.slice(0, 8),
-    digest.slice(8, 12),
-    `4${digest.slice(13, 16)}`,
-    `8${digest.slice(17, 20)}`,
-    digest.slice(20, 32)
-  ].join('-')
-}
+// Tracked-time rows carry the solidtime project id; imported rows use the
+// project name — invoice_rows.projectId is plain text either way.
 
 function approveIncomeImport(
   businessDetails: typeof business.$inferSelect,
@@ -142,7 +130,7 @@ function approveIncomeImport(
     if (rowsByProject.size > 0) {
       await tx.insert(invoiceRows).values([...rowsByProject.entries()].map(([projectName, totals]) => ({
         invoiceId: id,
-        projectId: projectIdFor(projectName),
+        projectId: projectName,
         projectName,
         durationSeconds: Math.round(totals.durationHours * 3600),
         durationMinutes: Math.round(totals.durationHours * 60),
