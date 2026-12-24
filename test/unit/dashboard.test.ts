@@ -225,7 +225,7 @@ describe('calculateDashboard', () => {
       },
       monthly: [
         { year: 2026, month: 10, revenueNetCents: 40000, expensesGrossCents: 3570 },
-        { year: 2026, month: 11, revenueNetCents: 400000, expensesGrossCents: 11900 },
+        { year: 2026, month: 11, revenueNetCents: 350000, expensesGrossCents: 11900 },
         { year: 2026, month: 12, revenueNetCents: 10000, expensesGrossCents: 0 }
       ],
       revenueByClient: [

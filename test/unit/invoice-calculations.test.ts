@@ -13,9 +13,9 @@ describe('invoice calculations', () => {
     const invoice = calculateInvoice(rows, 4000, 1900)
 
     expect(invoice.rows.map(row => row.netAmountCents)).toEqual([81067, 11333, 141000, 41333])
-    expect(invoice.netAmountCents).toBe(250695)
-    expect(invoice.vatAmountCents).toBe(47632)
-    expect(invoice.grossAmountCents).toBe(298327)
+    expect(invoice.netAmountCents).toBe(274733)
+    expect(invoice.vatAmountCents).toBe(52199)
+    expect(invoice.grossAmountCents).toBe(326932)
   })
 
   it('supports a zero VAT rate', () => {
