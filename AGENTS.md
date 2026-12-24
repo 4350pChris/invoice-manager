@@ -7,3 +7,4 @@
 - Work in small increments that the user can review. Aim for <150 lines of actual code apart from tests each turn; split backend and Vue UI into separate increments.
 - Do not commit without the user's consent. Never push unless specifically asked to or you ask and the user confirms; otherwise the user pushes.
 - Favor simple solutions; do not overengineer. Remember YAGNI and KISS.
+- This project uses pnpm, not npm. Use pnpm for installing, running, and updating packages and scripts.
