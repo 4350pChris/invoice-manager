@@ -22,6 +22,9 @@ COPY . .
 #   traced into .output/server/node_modules;
 # - the libSQL native binding for this platform: .output was traced from
 #   source and @libsql/client loads the binding at runtime;
+# - the pdf.js fake worker: pdf.mjs dynamically imports its sibling
+#   pdf.worker.mjs at runtime (Node text extraction), which Nitro's
+#   tracer cannot see;
 # - the migrate runner itself, placed inside .output/server so its imports
 #   resolve from .output/server/node_modules.
 RUN pnpm install --frozen-lockfile && pnpm build \
@@ -32,6 +35,7 @@ RUN pnpm install --frozen-lockfile && pnpm build \
   && cp -rL "$STORE/pathe" "$STORE/unstorage" "$STORE/destr" .output/server/node_modules/ \
   && cp -rL "$(dirname "$(realpath "$STORE/unstorage")")/anymatch" .output/server/node_modules/ \
   && cp -rL node_modules/.pnpm/@libsql+linux-*@*/node_modules/@libsql/linux-* .output/server/node_modules/@libsql/ \
+  && cp node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs .output/server/node_modules/pdfjs-dist/legacy/build/ \
   && cp scripts/db-migrate.mjs .output/server/db-migrate.mjs
 
 FROM node:26-bookworm-slim
