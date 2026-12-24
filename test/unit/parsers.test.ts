@@ -4,19 +4,19 @@ import { describe, expect, it } from 'vitest'
 import { detectImportKind, extractDocument, parseAmountCents } from '../../server/modules/imports/parsers'
 import { extractPdfText } from '../../server/modules/imports/pdf'
 
-function example(name: string): Buffer {
-  const url = new URL(`../../examples/${name}`, import.meta.url)
+function fixture(name: string): Buffer {
+  const url = new URL(`../fixtures/${name}`, import.meta.url)
   return readFileSync(fileURLToPath(url))
 }
 
-const directPdf = () => example('direct-october.pdf')
-const zeroPaddedPdf = () => example('direct-september.pdf')
-const taxedPdf = () => example('Junico Rechnung JU-2600000001_With_VAT.pdf')
-const exemptPdf = () => example('Junico Rechnung JU-2600000002.pdf')
-const feePdf = () => example('Junico Rechnung 2711000001_JU-2600000002_Community_Fees.pdf')
+const directPdf = () => fixture('direct-october.pdf')
+const zeroPaddedPdf = () => fixture('direct-september.pdf')
+const taxedPdf = () => fixture('junico-income-vat.pdf')
+const exemptPdf = () => fixture('junico-income-exempt.pdf')
+const feePdf = () => fixture('junico-fee.pdf')
 
 describe('import document detection', () => {
-  it('detects the document kind of each example', async () => {
+  it('detects the document kind of each fixture', async () => {
     expect(detectImportKind(await extractPdfText(directPdf()))).toBe('direct')
     expect(detectImportKind(await extractPdfText(taxedPdf()))).toBe('junico-income')
     expect(detectImportKind(await extractPdfText(exemptPdf()))).toBe('junico-income')
@@ -34,9 +34,9 @@ describe('direct invoice parser', () => {
       year: 2026,
       month: 10,
       clientName: 'Beispiel GmbH',
-      netAmountCents: 250694,
-      vatAmountCents: 47632,
-      grossAmountCents: 298326,
+      netAmountCents: 274733,
+      vatAmountCents: 52199,
+      grossAmountCents: 326932,
       vatRateBasisPoints: 1900,
       paymentPeriodDays: 30
     })
@@ -74,7 +74,7 @@ describe('direct invoice parser', () => {
         },
         {
           project: 'Frontend',
-          description: 'Analyse',
+          description: 'Umsetzung',
           hours: 2 + 50 / 60,
           rateCents: 4000,
           amountCents: 11333
@@ -102,7 +102,7 @@ describe('direct invoice parser', () => {
       lineItems: [
         {
           project: 'Backend',
-          description: 'Projektthemen, Unterlagen',
+          description: 'Analyse',
           hours: 13 + 40 / 60,
           rateCents: 4000,
           amountCents: 54667
@@ -141,14 +141,14 @@ describe('direct invoice parser', () => {
 })
 
 describe('Junico income parser', () => {
-  it('extracts the taxed example with decimal hours', async () => {
+  it('extracts the taxed fixture with decimal hours', async () => {
     const extracted = await extractDocument(taxedPdf())
     expect(extracted).toMatchObject({
       kind: 'junico-income',
       invoiceNumber: 'JU-2600000001',
-      issueDate: '2026-12-01',
-      year: 2026,
-      month: 11,
+      issueDate: '2027-02-01',
+      year: 2027,
+      month: 1,
       clientName: 'Musterfirma Solutions GmbH',
       clientVatId: 'DE123456789',
       netAmountCents: 69000,
@@ -156,7 +156,7 @@ describe('Junico income parser', () => {
       grossAmountCents: 82110,
       vatRateBasisPoints: 1900,
       paymentPeriodDays: 30,
-      paymentDueDate: '2026-12-31',
+      paymentDueDate: '2027-03-03',
       lineItem: {
         description: 'Musterprojekt',
         hours: 11.5,
@@ -166,7 +166,7 @@ describe('Junico income parser', () => {
     })
   })
 
-  it('extracts the exempt example with its tax treatment', async () => {
+  it('extracts the exempt fixture with its tax treatment', async () => {
     const extracted = await extractDocument(exemptPdf())
     expect(extracted).toMatchObject({
       kind: 'junico-income',
@@ -176,7 +176,7 @@ describe('Junico income parser', () => {
       vatAmountCents: 0,
       grossAmountCents: 56000,
       vatRateBasisPoints: null,
-      paymentDueDate: '2026-12-15',
+      paymentDueDate: '2027-02-15',
       taxTreatmentText: 'Steuerfreie Unterrichtsleistung gemäß § 4 Nr. 21 UStG.',
       lineItem: {
         description: 'Workshops',
@@ -208,9 +208,9 @@ describe('Junico fee parser', () => {
       kind: 'junico-fee',
       invoiceNumber: '2711000001',
       relatedInvoiceNumber: 'JU-2600000002',
-      issueDate: '2026-12-01',
-      year: 2026,
-      month: 11,
+      issueDate: '2027-02-01',
+      year: 2027,
+      month: 1,
       feeBaseCents: 56000,
       feePercent: 10,
       netAmountCents: 5600,

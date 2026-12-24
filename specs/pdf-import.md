@@ -4,7 +4,7 @@ Status: Planning. Assisted PDF import and bulk approval are confirmed.
 
 ## Scope
 
-The user creates invoices through two processes. The application will generate direct invoices for clients with an explicit Solidtime billing source, initially Beispiel. Junico will continue to generate and deliver invoices for work billed through that platform. The user will download Junico documents and import them into the application. The first release includes both Junico client invoices and Community Fee invoices, and supports multiple PDF uploads in one operation. Clients with incomplete time tracking use PDF imports as their billing source.
+The user creates invoices through two processes. The application will generate direct invoices for clients with an explicit Solidtime billing source. Junico will continue to generate and deliver invoices for work billed through that platform. The user will download Junico documents and import them into the application. The first release includes both Junico client invoices and Community Fee invoices, and supports multiple PDF uploads in one operation. Clients with incomplete time tracking use PDF imports as their billing source.
 
 Junico documents include client invoices issued on behalf of the freelancer and separate Community Fee invoices. Junico also supports its own invoice numbering sequence. The public website search did not identify public API documentation for invoice retrieval. Use the PDF download workflow for the initial plan.
 
@@ -43,9 +43,9 @@ All four example PDFs are A4 documents with extractable text and no embedded fil
 | File in `examples/` | Document type | Invoice number | Issue date | Billing period | Net (EUR) | VAT (EUR) | Gross (EUR) |
 |---|---|---|---|---|---:|---:|---:|
 | `direct-october.pdf` | Direct income | 10/2026 | 03.11.2026 | October 2026 | 2747,33 | 521,99 | 3269,32 |
-| `Junico Rechnung JU-2600000001_With_VAT.pdf` | Junico income, 19% VAT | JU-2600000001 | 01.02.2027 | January 2027 | 690,00 | 131,10 | 821,10 |
-| `Junico Rechnung JU-2600000002.pdf` | Junico income, VAT exempt | JU-2600000002 | 01.02.2027 | January 2027 | 560,00 | 0,00 | 560,00 |
-| `Junico Rechnung 2711000001_JU-2600000002_Community_Fees.pdf` | Junico expense, 19% VAT | 2711000001 | 01.02.2027 | January 2027 | 56,00 | 10,64 | 66,64 |
+| `junico-income-vat.pdf` | Junico income, 19% VAT | JU-2600000001 | 01.02.2027 | January 2027 | 690,00 | 131,10 | 821,10 |
+| `junico-income-exempt.pdf` | Junico income, VAT exempt | JU-2600000002 | 01.02.2027 | January 2027 | 560,00 | 0,00 | 560,00 |
+| `junico-fee.pdf` | Junico expense, 19% VAT | 2711000001 | 01.02.2027 | January 2027 | 56,00 | 10,64 | 66,64 |
 
 ### Direct invoice parser
 
@@ -58,15 +58,15 @@ All four example PDFs are A4 documents with extractable text and no embedded fil
 - Identify `Rechnung` and `Honorar` together with `Rechnungsnummer` and `Leistungszeitraum`.
 - Extract the actual client from `Leistungsempfänger:in`. The header `Im Namen und für Rechnung von` identifies the freelancer; the footer identifies Junico as the document issuer and the payment section identifies Junico as the bank account recipient.
 - Extract description, hours, hourly rate, displayed line amount, recipient VAT ID when present, issue date, billing period, payment period and explicit due date.
-- The taxed example is for Musterfirma Solutions GmbH. Its item is Musterprojekt, 11,5 decimal hours at 60,00 EUR. Extract decimal hours as printed, without treating 43 as minutes. The due date is 03.03.2027. Totals use `Netto`, `19 % USt.` and `Brutto`.
-- The exempt example is for Muster-Tech GmbH. Its item is Workshops, 14 hours at 40,00 EUR. Its due date is 15.02.2027. The sole total is `Gesamt` and the tax text states `Steuerfreie Unterrichtsleistung gemäß § 4 Nr. 21 UStG.` Record the original exemption text, net = gross = 560,00 EUR and VAT amount = 0,00 EUR. Use a distinct tax treatment for exemption rather than treating it as a taxable supply with a zero rate.
+- The taxed example is for a VAT-liable client. Its fixture item uses decimal hours (11,5 at 60,00 EUR). Extract decimal hours as printed, without treating the fraction as minutes. Totals use `Netto`, `19 % USt.` and `Brutto`.
+- The exempt example is for a VAT-exempt client. Its item is Workshops, 14 hours at 40,00 EUR. The sole total is `Gesamt` and the tax text states `Steuerfreie Unterrichtsleistung gemäß § 4 Nr. 21 UStG.` Record the original exemption text, net = gross and VAT amount = 0,00 EUR. Use a distinct tax treatment for exemption rather than treating it as a taxable supply with a zero rate.
 
 ### Junico Community Fee parser
 
 - Identify `Rechnung` and `Community Fee` together with `Rechnungsnummer` and `Community Fee zur Rechnung`.
-- Record Junico GmbH as the supplier and the freelancer as the recipient. The fee has its own invoice number `2711000001` and references income invoice `JU-2600000002`. Preserve both numbers and link the expense to the related income invoice when available; support either import order.
+- Record Junico GmbH as the supplier and the freelancer as the recipient. The fee has its own invoice number and references the linked income invoice number. Preserve both numbers and link the expense to the related income invoice when available; support either import order.
 - Extract the fee base (560,00 EUR), percentage (10%), net fee (56,00 EUR), VAT (10,64 EUR at 19%) and gross fee (66,64 EUR) separately. The fee VAT is independent of the referenced income invoice tax treatment.
-- The example fee relates to the VAT-exempt Muster-Tech income invoice. Its VAT is therefore not deductible (§ 15 Abs. 2 UStG), and the full 66,64 EUR is the expense amount including non-deductible VAT for the future tax calculation.
+- The example fee relates to the VAT-exempt income invoice. Its VAT is therefore not deductible (§ 15 Abs. 2 UStG), and the full fee gross amount is the expense amount including non-deductible VAT for the future tax calculation.
 - The document states the expected payout (431,69 EUR), equal to 560,00 EUR less 66,64 EUR. Do not store it as a separate value: the bank payout is calculated from the linked gross amounts, and the stated value stays visible in the preserved original PDF. Do not use the expected payout as proof of payment or as the gross income amount.
 
 ## Verification before implementation

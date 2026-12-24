@@ -12,11 +12,11 @@ The repository already uses Nuxt 4, Vue 3, Nuxt UI 4, TypeScript, pnpm and Vites
 - For deployment, use Docker Compose to run Nuxt with a persistent SQLite database file.
 - Include the Chromium runtime required for PDF generation in the application container. Use the same invoice template in both environments. Build the production application for the deployment platform so Nitro includes the matching native libSQL binding.
 - Use persistent database storage and configuration supplied through environment variables in both environments.
-- Deploy the application on the existing private Tailscale network, using the Solidtime deployment in `../infra-repo/solidtime/docker-compose.yml` as the reference. The existing Tailscale Traefik service discovers containers with the `tailscale=true` label on the external `tailscale-traefik_tailscale` Docker network and serves them over HTTPS.
+- Deploy the application on the existing private Tailscale network, using the existing Solidtime deployment's compose file as the reference. The existing Tailscale Traefik service discovers containers with the `tailscale=true` label on the external `tailscale-traefik_tailscale` Docker network and serves them over HTTPS.
 - Connect the application to that external network. Store the SQLite database in a persistent volume. Do not publish application ports to the public internet.
 - The first release is a single-user application with no built-in authentication or user management. Access is restricted by the existing Tailscale deployment.
 - Database and document backups are managed outside the application. The external backup process must include a consistent SQLite database backup, which includes the stored PDF documents. The first release does not include backup or restore functions in the application or a backup service in Docker Compose.
-- The single-stage `Dockerfile` builds the application inside the container, installs Chromium through Playwright, and runs pending database migrations with the official NuxtHub CLI (`nuxt-db migrate`) on every start before the server launches. A GitHub Actions workflow publishes the linux/amd64 image to `ghcr.io/4350pchris/invoice-manager:latest` on pushes to `main`. The deployment compose file lives in the private `infra-repo` repository next to the other services, following their image-based convention, with the application environment in a local `.env` file. The Chromium sandbox is disabled for PDF rendering because the container does not provide the kernel settings it needs.
+- The single-stage `Dockerfile` builds the application inside the container, installs Chromium through Playwright, and runs pending database migrations with the official NuxtHub CLI (`nuxt-db migrate`) on every start before the server launches. A GitHub Actions workflow publishes the linux/amd64 image to `ghcr.io/4350pchris/invoice-manager:latest` on pushes to `main`. The deployment compose file lives in a private infrastructure repository next to the other services, following their image-based convention, with the application environment in a local `.env` file. The Chromium sandbox is disabled for PDF rendering because the container does not provide the kernel settings it needs.
 
 ## Proposed architecture and libraries
 
@@ -99,18 +99,18 @@ The user approved the following order. Milestone 1 is complete and verified on 2
 
 ### Milestone 1 — Invoice automation (complete)
 
-Verified in the checkpoint review: the full manual Beispiel monthly workflow from Solidtime import through draft review, finalization, PDF preview and download, email delivery with retry after a simulated SMTP failure, and payment tracking. The Docker deployment serves the application over the private Tailscale network with automatic certificate issuance, and database migrations run on container startup.
+Verified in the checkpoint review: the full manual Solidtime client monthly workflow from Solidtime import through draft review, finalization, PDF preview and download, email delivery with retry after a simulated SMTP failure, and payment tracking. The Docker deployment serves the application over the private Tailscale network with automatic certificate issuance, and database migrations run on container startup.
 
 | Stage | Work | Acceptance criteria |
 |---|---|---|
-| 1 | Verify Solidtime integration | Import Beispiel work for a selected month and verify the exact recorded durations. |
+| 1 | Verify Solidtime integration | Import Solidtime work for a selected month and verify the exact recorded durations. |
 | 2 | Persistence and settings | Configure SQLite and NuxtHub. Save and retrieve business and client settings, billing sources and explicit Solidtime client mappings. Verify that only Solidtime-billed clients can supply data for generated invoices. |
 | 3 | Invoice drafts | Import projects and tasks, calculate amounts and save drafts. Verify number allocation and calendar boundaries. |
 | 4 | Invoice template | Generate an A4 PDF that preserves the October Pages layout. Verify the layout with the reference and with additional project rows. |
 | 5 | Work report | Render the detailed work report from saved time entries after the invoice in a single PDF. Store the PDF and verify the page order and totals. |
 | 6 | Email | Show the final PDF, send it on user action and record delivery status. Verify retry after SMTP errors and prevent sending again after confirmed acceptance. |
 
-Checkpoint: Complete the manual Beispiel monthly workflow from Solidtime import to email delivery, including database persistence, settings, PDF preview and generated document downloads. Verify the Docker deployment build and private-network configuration. Review with the user.
+Checkpoint: Complete the manual Solidtime client monthly workflow from Solidtime import to email delivery, including database persistence, settings, PDF preview and generated document downloads. Verify the Docker deployment build and private-network configuration. Review with the user.
 
 ### Milestone 2 — Historical data (complete)
 

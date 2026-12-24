@@ -11,7 +11,7 @@ Rejected routes: the official Trade Republic PSD2 API (for licensed TPPs only, n
 ## Confirmed decisions
 
 1. Aggregator: Enable Banking, restricted production mode. Self-serve signup, no contract, free for the user's own linked accounts. The Trade Republic connector for Germany is confirmed. Full (unrestricted) production needs a signed contract and KYB and is out of scope. Fallback: GoCardless Bank Account Data, only usable if an existing account already exists (it has accepted no new sign-ups since July 2025; the former free tier allowed up to 50 bank connections per month).
-2. Consent redirect: the application runs inside a VPN (Tailscale, `invoices.ts.example.com`). The redirect URL points to a public forwarding endpoint, `https://invoices.example.com/`, hosted by a redirect-only Traefik router in the `infra-repo` repository. It forwards path and query to `invoices.ts.example.com` with a 302. The app itself stays VPN-only. Requires one public DNS record for `invoices.example.com`.
+2. Consent redirect: the application runs inside a VPN (Tailscale, `invoices.example.com`). The redirect URL points to a public forwarding endpoint, `https://invoices.example.com/`, hosted by a redirect-only Traefik router in the private infrastructure repository. It forwards path and query to `invoices.example.com` with a 302. The app itself stays VPN-only. Requires one public DNS record for `invoices.example.com`.
 3. Matching: a credit transaction that matches the expected payout of exactly one sent invoice marks that invoice paid automatically. Ambiguous or unmatched credits stay open for manual review.
 4. Sync trigger: a manual sync button plus a daily scheduled task.
 
@@ -59,10 +59,10 @@ State changes run in one transaction. `payInvoice` in `server/modules/invoices/p
 - A bank section in `app/pages/settings.vue`: connection status, consent expiry, last sync, connect and reconnect buttons, sync button, and the unmatched transactions list with apply and ignore actions.
 - A callback page `app/pages/bank/callback.vue` that finishes the connection and returns to settings.
 
-## Deployment prerequisites (infra-repo repository)
+## Deployment prerequisites (private infrastructure repository)
 
 - A public DNS record for `invoices.example.com` on the VPS.
-- Redirect-only Traefik router on the public Traefik: `Host('invoices.example.com')` with a `redirectRegex` middleware to `https://invoices.ts.example.com/$1`. No new container, no public exposure of the app.
+- Redirect-only Traefik router on the public Traefik: `Host('invoices.example.com')` with a `redirectRegex` middleware to `https://invoices.example.com/$1`. No new container, no public exposure of the app.
 - Enable Banking application ID and private key in the compose `.env` file.
 
 Sources: [Enable Banking quick start](https://enablebanking.com/docs/api/quick-start/), [Enable Banking linked accounts](https://enablebanking.com/docs/api/linked-accounts/), [GoCardless Bank Account Data](https://docs.gocardless.com/bank-account-data/), Trade Republic PSD2 developer pages (open-banking.traderepublic.com).

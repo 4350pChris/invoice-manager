@@ -4,7 +4,7 @@
 
 The user starts invoice creation manually. Automatic monthly draft creation is an early follow-up after the first release.
 
-1. Select a client with Solidtime billing and a billing month. The default month is the previous calendar month. Beispiel is the initial Solidtime-linked client. If a draft already exists for the selected client and month, refresh that draft.
+1. Select a client with Solidtime billing and a billing month. The default month is the previous calendar month. One Solidtime-linked client serves as the initial pilot. If a draft already exists for the selected client and month, refresh that draft.
 2. Get work durations and tasks from Solidtime for the selected client and period.
 3. Group work by Solidtime project.
 4. Calculate the invoice amounts. Let the user review and edit the draft.
@@ -20,8 +20,8 @@ The user starts invoice creation manually. Automatic monthly draft creation is a
 - Use Solidtime projects as invoice row groups. The example contains Backend, Frontend, Code Supervision and Dev Ops.
 - Import only completed billable time for the Solidtime client ID mapped to the selected application client. Use `Europe/Berlin` for calendar month boundaries and the current date. Assign each entry to the month in which it starts, as Solidtime does. Use its recorded duration in full. Group durations by project.
 - Preserve the exact duration in seconds. Sum the exact durations for each project, then round the project total to the nearest minute. Use the rounded project duration to calculate the invoice row amount and display its hours and minutes.
-- Generate invoices for clients that explicitly use Solidtime as their billing source. Beispiel is the only such client initially. Configure one hourly rate per Solidtime-billed client, used for all its project rows. The example rate is 40,00 EUR per hour. Configure its VAT rate separately, because it can change over time. Do not define business-wide default rates or per-project rate overrides.
-- Junico clients remain managed in Junico. Import their financial data, including invoices with no VAT. The sample invoice for Muster-Tech GmbH states an exemption for teaching services under § 4 Nr. 21 UStG. Preserve the VAT amount and the original tax treatment stated on each document. The associated Junico Community Fee can have VAT even when the income invoice is exempt.
+- Generate invoices for clients that explicitly use Solidtime as their billing source. One client uses Solidtime billing initially. Configure one hourly rate per Solidtime-billed client, used for all its project rows. The example rate is 40,00 EUR per hour. Configure its VAT rate separately, because it can change over time. Do not define business-wide default rates or per-project rate overrides.
+- Junico clients remain managed in Junico. Import their financial data, including invoices with no VAT. A sample Junico invoice states an exemption for teaching services under § 4 Nr. 21 UStG. Preserve the VAT amount and the original tax treatment stated on each document. The associated Junico Community Fee can have VAT even when the income invoice is exempt.
 - Preserve the German invoice layout from [10_Oktober.pages](../examples/10_Oktober.pages). HTML-to-PDF generation is approved if the layout is preserved.
 - The application interface uses English. Invoice documents and generated emails use German. Multilingual support is outside the first release.
 - Keep previous invoices available for future reports and tax functions.
@@ -31,7 +31,7 @@ The user starts invoice creation manually. Automatic monthly draft creation is a
 
 Reference: `examples/10_Oktober.pages`, including its embedded full-page preview.
 
-The matching exported document is `examples/direct-october.pdf`. Its first page is the invoice; it also contains a nearly empty second page and a five-page Solidtime Detailed Report. The invoice template should avoid an unintended additional blank page. Generate the detailed work report within the application, using the same saved time entries as the invoice. Include the billing period, project, date, start and end times, task, entry description, exact duration and total recorded duration. Display dates and times in Europe/Berlin. Use German labels and A4 print styles.
+The matching example document is the direct invoice fixture. Its first page is the invoice; it also contains a nearly empty second page and a five-page Solidtime Detailed Report. The invoice template should avoid an unintended additional blank page. Generate the detailed work report within the application, using the same saved time entries as the invoice. Include the billing period, project, date, start and end times, task, entry description, exact duration and total recorded duration. Display dates and times in Europe/Berlin. Use German labels and A4 print styles.
 
 - A4 portrait, German text, black sans-serif body text, thin horizontal rules and page number at the bottom.
 - Two-column header. Sender name and recipient company/address on the left. Sender address, telephone, email, tax number and invoice number on the right.
@@ -77,7 +77,7 @@ Each client has an independent application ID, company name and address, and a b
 
 Clients using `pdf` receive their invoices through external processes, such as Junico. Their financial data comes from imported invoices. Solidtime tracking for these clients can be incomplete. Their generated-invoice billing settings and Solidtime mapping are unnecessary. PDF imports also support historical invoices for Solidtime-billed clients. During import review, associate the document with an existing application client or create a new client if necessary. Name matching can suggest a client for review.
 
-Initial configuration: Beispiel uses `solidtime`; Musterfirma and Muster-Tech use `pdf`.
+Initial configuration: the Solidtime pilot client uses `solidtime`; the other clients use `pdf`.
 
 Every client requires an explicit billing source.
 

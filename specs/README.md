@@ -2,7 +2,7 @@
 
 Status: Milestone 1 (invoice automation) is complete and verified on 2026-12-22. Milestone 2 (historical data) is next.
 
-The application is the central record of invoices and financial data across clients. It will generate invoices from Solidtime for explicitly linked clients, initially Beispiel, import historical direct and Junico income and expense documents, and provide a financial dashboard for future tax functions.
+The application is the central record of invoices and financial data across clients. It will generate invoices from Solidtime for explicitly linked clients, starting with one Solidtime-linked pilot client, import historical direct and Junico income and expense documents, and provide a financial dashboard for future tax functions.
 
 - [Invoice business rules](invoice-business-rules.md)
 - [Architecture and implementation plan](implementation-plan.md)

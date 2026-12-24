@@ -24,7 +24,7 @@ const importedInvoice = {
 describe('invoice sources', () => {
   it.each([
     { source: 'direct', number: '1/2026' },
-    { source: 'junico', number: 'JU-2600000002' }
+    { source: 'junico', number: 'JU-2600000099' }
   ])('accepts $source invoices without work data', (details) => {
     expect(invoiceSchema.safeParse({ ...importedInvoice, ...details }).success).toBe(true)
   })
