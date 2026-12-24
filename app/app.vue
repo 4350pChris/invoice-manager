@@ -37,16 +37,10 @@ const links = [{
       v-else
       class="flex flex-col min-h-screen"
     >
-      <UHeader :ui="{ root: 'border-transparent' }">
-        <template #left>
-          <NuxtLink
-            to="/"
-            class="focus-visible:outline-3 outline-primary/25 rounded-md p-1 -ms-1"
-          >
-            <AppLogo class="w-auto h-6 shrink-0" />
-          </NuxtLink>
-        </template>
-
+      <UHeader
+        title="Invoice Manager"
+        :ui="{ root: 'border-transparent' }"
+      >
         <template #right>
           <UButton
             v-for="link in links"
@@ -64,7 +58,7 @@ const links = [{
           />
 
           <UButton
-            to="https://github.com/nuxt-ui-templates/starter"
+            to="https://github.com/4350pchris/invoice-manager"
             target="_blank"
             icon="i-simple-icons-github"
             aria-label="GitHub"
