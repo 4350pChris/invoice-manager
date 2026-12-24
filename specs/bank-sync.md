@@ -37,8 +37,8 @@ The hosted Enable Banking API is session-based. Keys live in the environment (`N
 
 ## Matching rules
 
-- Only booked credits (`CRDT` + `BOOK`) with a positive amount, a stable `entry_reference`, and a `booking_date` are candidates.
-- The external reference is `` `${accountUid}:${entry_reference}` ``; it identifies a payment across fetches.
+- Only booked credits (`CRDT` + `BOOK`) with a positive amount and a `booking_date` are candidates. Trade Republic sends no `entry_reference` (nor `transaction_id`, `reference_number`, `remittance_information`, or debtor data), so the reference is optional.
+- The external reference is `` `${accountUid}:${entry_reference}` `` when the bank provides one, otherwise `` `${accountUid}:${booking_date}:${amountCents}` ``. Two identical payments on one day then share a key.
 - The expected payout of a sent invoice is its gross amount. For Junico invoices (`source: 'junico'`) with a linked Community Fee expense (`relatedInvoiceId`), it is income gross minus fee gross. A Junico invoice without a linked fee has an unknown payout; the matcher skips it until the fee is imported.
 - Auto-apply (daily task): a credit matching exactly one sent payout calls `payInvoice` with the booking date as payment date. Ambiguous (two or more equal payouts) and unmatched credits are left alone. Dismissed references are skipped.
 - Manual review (settings page): unmatched credits are listed with the sent invoices of equal payout as candidate buttons. Applying a candidate opens a confirm modal with the payment date prefilled from the booking date and pays through the normal payment flow. Dismissing a credit stores its external reference so it stops appearing.
@@ -68,10 +68,17 @@ A bank section in `app/pages/settings.vue` (component `app/components/settings/B
 - Migrations `0001_bank_sync` and `0002_bank_no_store` applied to the target database in order (`applyMigrationsDuringBuild` is false; apply before or during deploy).
 - The redirect URI `https://invoices.ts.ennen.dev/eb/callback` whitelisted in the Enable Banking application.
 
-## Open questions (first live run)
+## Findings from the first live run
 
-- Does the Trade Republic connector return `entry_reference` and `booking_date` for transactions? Without a stable reference the external ID has no basis and matching needs a fallback key.
-- Is `psu_id: 'invoice-manager'` accepted for a personal connection?
-- Does the tailnet redirect URI pass Enable Banking's redirect validation in restricted mode?
+- Trade Republic sends no `entry_reference`, `transaction_id`, `reference_number`, `remittance_information`, or debtor fields — only the amount, indicator, status, and booking date. Matching uses the date+amount fallback key, and the settings list shows no sender.
+- `psu_id: 'invoice-manager'` is accepted for a personal connection.
+- `https://localhost:3000/eb/callback` was added as a second whitelisted redirect URI and was accepted in restricted mode.
+- Trade Republic caps consent validity at 90 days; Enable Banking rejects a longer `valid_until`.
+
+## Watchpoints
+
+- The bank returned exactly 100 transactions with no `continuation_key`; possibly a silent history cap, unverified.
+- Consent expires after 90 days; reconnect from the settings page.
+- Two identical payments on one day share one fallback key; ignoring one hides both.
 
 Sources: [Enable Banking quick start](https://enablebanking.com/docs/api/quick-start/), [Enable Banking linked accounts](https://enablebanking.com/docs/api/linked-accounts/), [GoCardless Bank Account Data](https://docs.gocardless.com/bank-account-data/), Trade Republic PSD2 developer pages (open-banking.traderepublic.com).
