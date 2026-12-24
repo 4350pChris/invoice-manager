@@ -4,7 +4,7 @@ const { data: invoice, error, refresh } = await useFetch(`/api/invoices/${id}`)
 </script>
 
 <template>
-  <UContainer class="py-10 w-full space-y-6">
+  <div class="contents">
     <UButton
       to="/invoices"
       icon="i-lucide-arrow-left"
@@ -32,5 +32,5 @@ const { data: invoice, error, refresh } = await useFetch(`/api/invoices/${id}`)
       <InvoicesDetailsCards :invoice="invoice" />
       <InvoicesProjectRows :invoice="invoice" />
     </template>
-  </UContainer>
+  </div>
 </template>

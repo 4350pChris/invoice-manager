@@ -21,9 +21,9 @@ async function onSubmitInvoiceCreation(selection: InvoiceSelection, close: () =>
 </script>
 
 <template>
-  <UContainer class="py-10 w-full h-full">
+  <div class="contents">
     <div class="flex justify-between items-center">
-      <h1 class="text-3xl font-semibold mb-6">
+      <h1 class="text-3xl font-semibold">
         Invoices
       </h1>
       <div class="flex items-center gap-2">
@@ -41,7 +41,7 @@ async function onSubmitInvoiceCreation(selection: InvoiceSelection, close: () =>
         />
       </div>
     </div>
-    <ULazyAlert
+    <UAlert
       v-if="invoicesStatus === 'error' || !invoices"
       color="error"
       title="Could not load invoices"
@@ -50,5 +50,5 @@ async function onSubmitInvoiceCreation(selection: InvoiceSelection, close: () =>
       v-else
       :invoices="invoices"
     />
-  </UContainer>
+  </div>
 </template>

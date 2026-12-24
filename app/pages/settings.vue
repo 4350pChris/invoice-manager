@@ -35,12 +35,12 @@ const { execute: createClient, loading: creatingClient } = useMutation(async (se
 </script>
 
 <template>
-  <UContainer class="py-10 w-full">
-    <h1 class="text-3xl font-semibold mb-6">
+  <div class="contents">
+    <h1 class="text-3xl font-semibold">
       Settings
     </h1>
 
-    <LazyUAlert
+    <UAlert
       v-if="business.error.value || clients.error.value"
       color="error"
       title="Could not load settings"
@@ -83,7 +83,7 @@ const { execute: createClient, loading: creatingClient } = useMutation(async (se
             />
           </div>
         </template>
-        <LazyUEmpty
+        <UEmpty
           v-if="!isCreatingClient && clients.data.value?.length === 0"
           title="No clients found"
           description="Add a client to manage their settings"
@@ -109,5 +109,5 @@ const { execute: createClient, loading: creatingClient } = useMutation(async (se
 
       <InvoicesNumberingSettings />
     </div>
-  </UContainer>
+  </div>
 </template>

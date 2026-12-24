@@ -16,7 +16,7 @@ const route = useRoute()
 
 const links = [{
   label: 'Dashboard',
-  to: '/dashboard'
+  to: '/'
 }, {
   label: 'Invoices',
   to: '/invoices'
@@ -79,7 +79,9 @@ const links = [{
       </UHeader>
 
       <UMain class="flex-1 flex items-start min-h-0">
-        <NuxtPage />
+        <UContainer class="py-10 w-full h-full space-y-6">
+          <NuxtPage />
+        </UContainer>
       </UMain>
     </div>
   </UApp>
