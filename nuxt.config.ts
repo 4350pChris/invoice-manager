@@ -19,15 +19,11 @@ const libsqlBindings = Object.keys(optionalDependencies).flatMap((name) => {
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   modules: [
-    // Dev-only modules stay out of production: the container re-runs
-    // `nuxt prepare` on every start (via `nuxt-db migrate`), and the pruned
-    // runtime tree must not need them. `nuxt dev` sets NODE_ENV=development,
-    // vitest sets NODE_ENV=test.
-    ...(process.env.NODE_ENV !== 'production' ? ['@nuxt/eslint'] : []),
+    '@nuxt/eslint',
     '@nuxt/ui',
     '@norbiros/nuxt-auto-form',
     '@nuxt/hints',
-    ...(process.env.NODE_ENV === 'test' ? ['@nuxt/test-utils/module'] : []),
+    '@nuxt/test-utils/module',
     '@vueuse/nuxt/module',
     '@nuxthub/core'
   ],

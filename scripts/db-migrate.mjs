@@ -32,8 +32,8 @@ const hub = {
   db: {
     dialect: 'sqlite',
     driver: 'libsql',
-    connection: {},
-  },
+    connection: {}
+  }
 }
 
 consola.info('Applying database migrations...')
