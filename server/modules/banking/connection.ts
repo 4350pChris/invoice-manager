@@ -5,9 +5,9 @@ import { bankConnections } from '#server/db/schema/bank'
 import { createSession, deleteSession, startAuthorization } from '#server/integrations/enablebanking/client'
 import type { AspspData } from '#server/integrations/enablebanking/schemas'
 
-// The app consents to 180 days of account access, the maximum Enable Banking
-// grants by default. After that the user reconnects.
-const CONSENT_VALID_DAYS = 180
+// The app consents to 90 days of account access: the most Trade Republic
+// grants. After that the user reconnects.
+const CONSENT_VALID_DAYS = 90
 
 // Identifies this application to the bank; not a real payment services user.
 const PSU_ID = 'invoice-manager'

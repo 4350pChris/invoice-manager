@@ -53,8 +53,8 @@ describe('startBankConnection', () => {
       redirectUrl: 'https://invoices.example/eb/callback',
       psuId: 'invoice-manager'
     })
-    // Consent is requested for roughly the maximum 180 days.
-    expect(new Date(input.validUntil).getTime()).toBeGreaterThan(Date.now() + 179 * 24 * 60 * 60 * 1000)
+    // Consent is requested for roughly the 90-day Trade Republic maximum.
+    expect(new Date(input.validUntil).getTime()).toBeGreaterThan(Date.now() + 89 * 24 * 60 * 60 * 1000)
 
     const [row] = await allConnections()
     expect(row).toMatchObject({ aspspName: 'Trade Republic', aspspCountry: 'DE', status: 'pending' })
