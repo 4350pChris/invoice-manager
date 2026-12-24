@@ -80,6 +80,7 @@ describe('Junico income parser', () => {
       grossAmountCents: 56000,
       vatRateBasisPoints: null,
       paymentDueDate: '2026-12-15',
+      taxTreatmentText: 'Steuerfreie Unterrichtsleistung gemäß § 4 Nr. 21 UStG.',
       lineItem: {
         description: 'Workshops',
         hours: 14,
@@ -87,7 +88,6 @@ describe('Junico income parser', () => {
         amountCents: 56000
       }
     })
-    expect(extracted.taxTreatmentText).toContain('§ 4 Nr. 21 UStG')
   })
 })
 

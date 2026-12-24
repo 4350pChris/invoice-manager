@@ -228,7 +228,7 @@ function parseJunicoIncome(pages: PdfPageText[]): ExtractedDocument {
     vatAmountCents = 0
     vatRateBasisPoints = null
     taxTreatmentText = itemsNear(pages, grossLine.y, LINE_TOLERANCE)
-      .filter(item => item.x < 450)
+      .filter(item => item.x < 250)
       .map(item => item.text)
       .join(' ')
       .trim() || null

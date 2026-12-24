@@ -114,7 +114,7 @@ Checkpoint: Complete the manual Beispiel monthly workflow from Solidtime import 
 
 ### Milestone 2 — Historical data (in progress)
 
-Extraction, the extract endpoint, the approval endpoints and the expenses table are implemented. The review view is pending.
+Extraction, the extract endpoint, the review view, approval, invoice and expense pages, PDF downloads and seed tasks are implemented. The checkpoint passed in an isolated test database on 2026-12-24: all four example PDFs were extracted, reviewed and approved; duplicate approval returned 409; the fee linked to its exempt income invoice; the 2026 direct counter updated to 10; and stored invoice and expense PDFs matched the original files. The exempt tax treatment text extraction was corrected to exclude the adjacent `Gesamt` label. Review with the user.
 
 | Stage | Work | Acceptance criteria |
 |---|---|---|
