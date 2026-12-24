@@ -25,6 +25,7 @@
     "@nuxt/test-utils": "4.5.0",
     "@nuxt/ui": "^4.13.2",
     "@nuxthub/core": "0.10.17",
+    "@tanstack/charts": "^1.6.1",
     "@vueuse/nuxt": "15.1.0",
     "decimal.js": "^10.6.0",
     "drizzle-orm": "^0.45.4",

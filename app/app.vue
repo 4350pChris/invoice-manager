@@ -14,14 +14,17 @@ useHead({
 const route = useRoute()
 
 const links = [{
-  label: 'Settings',
-  to: '/settings'
+  label: 'Dashboard',
+  to: '/dashboard'
 }, {
   label: 'Invoices',
   to: '/invoices'
 }, {
   label: 'Expenses',
   to: '/expenses'
+}, {
+  label: 'Settings',
+  to: '/settings'
 }
 ]
 </script>
