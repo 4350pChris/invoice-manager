@@ -6,3 +6,8 @@ examples
 node_modules
 specs
 test
+.DS_Store
+.github
+.nuxt
+.playwright-cli
+.vscode

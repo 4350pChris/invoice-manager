@@ -22,7 +22,6 @@
     "@libsql/client": "^0.18.0",
     "@norbiros/nuxt-auto-form": "^0.6.3",
     "@nuxt/hints": "1.1.7",
-    "@nuxt/test-utils": "4.5.0",
     "@nuxt/ui": "^4.13.2",
     "@nuxthub/core": "0.10.17",
     "@tanstack/charts": "^1.6.1",
@@ -41,6 +40,7 @@
   "devDependencies": {
     "@nuxt/devtools": "^4.3.0",
     "@nuxt/eslint": "^1.17.0",
+    "@nuxt/test-utils": "4.5.0",
     "@types/nodemailer": "^8.0.2",
     "@vue/test-utils": "^2.6.0",
     "drizzle-kit": "^0.31.11",
