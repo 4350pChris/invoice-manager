@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "bef60e90-315d-4efb-9188-94c9b57308bf",
+  "id": "12546a8f-1fa4-49a6-ad91-d40c9c91f6bf",
   "prevId": "5cfffa36-ade3-46ac-b0ab-6cab1a98b39f",
   "tables": {
     "bank_connections": {
@@ -64,13 +64,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "lastSyncedAt": {
-          "name": "lastSyncedAt",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "lastError": {
           "name": "lastError",
           "type": "text",
@@ -91,127 +84,6 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
-    },
-    "bank_transactions": {
-      "name": "bank_transactions",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "externalId": {
-          "name": "externalId",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "bookingDate": {
-          "name": "bookingDate",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "amountCents": {
-          "name": "amountCents",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "currency": {
-          "name": "currency",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "debtorName": {
-          "name": "debtorName",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "debtorIban": {
-          "name": "debtorIban",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "state": {
-          "name": "state",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "matchedInvoiceId": {
-          "name": "matchedInvoiceId",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "appliedAt": {
-          "name": "appliedAt",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "fetchedAt": {
-          "name": "fetchedAt",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "bank_transactions_externalId_unique": {
-          "name": "bank_transactions_externalId_unique",
-          "columns": [
-            "externalId"
-          ],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {
-        "bank_transactions_matchedInvoiceId_invoices_id_fk": {
-          "name": "bank_transactions_matchedInvoiceId_invoices_id_fk",
-          "tableFrom": "bank_transactions",
-          "tableTo": "invoices",
-          "columnsFrom": [
-            "matchedInvoiceId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {
-        "bank_transactions_credit": {
-          "name": "bank_transactions_credit",
-          "value": "\"bank_transactions\".\"amountCents\" > 0"
-        }
-      }
     },
     "business_settings": {
       "name": "business_settings",
@@ -552,6 +424,45 @@
           "value": "\"expenses\".\"year\" BETWEEN 1000 AND 9998 AND \"expenses\".\"month\" BETWEEN 1 AND 12"
         }
       }
+    },
+    "ignored_bank_transactions": {
+      "name": "ignored_bank_transactions",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "externalId": {
+          "name": "externalId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "createdAt": {
+          "name": "createdAt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "ignored_bank_transactions_externalId_unique": {
+          "name": "ignored_bank_transactions_externalId_unique",
+          "columns": [
+            "externalId"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     },
     "invoice_counters": {
       "name": "invoice_counters",
