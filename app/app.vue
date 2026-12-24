@@ -1,5 +1,6 @@
 <script setup lang="ts">
 useHead({
+  title: 'Invoice Manager',
   meta: [
     { name: 'viewport', content: 'width=device-width, initial-scale=1' }
   ],
