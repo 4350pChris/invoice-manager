@@ -95,6 +95,7 @@ const { execute: deleteInvoice, loading: isDeleting } = useMutation(async () => 
     :description="invoice.status === 'draft'
       ? 'The draft and its work entries will be deleted.'
       : 'The invoice, its billable rows and its emails will be deleted. Its invoice number becomes available for re-import.'"
+    :ui="{ footer: 'justify-end' } "
   >
     <UButton
       label="Delete"
