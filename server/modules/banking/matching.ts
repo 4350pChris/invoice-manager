@@ -51,11 +51,11 @@ export interface BankCredit {
   description: string | null
 }
 
-// Only completed incoming credits with a usable reference and date.
+// Only completed incoming credits with a booking date. Trade Republic sends
+// no entry_reference, so the date+amount pair stands in for it below.
 function isMatchableCredit(transaction: EnableBankingTransaction) {
   return transaction.credit_debit_indicator === 'CRDT'
     && transaction.status === 'BOOK'
-    && typeof transaction.entry_reference === 'string'
     && typeof transaction.booking_date === 'string'
     && Number(transaction.transaction_amount.amount) > 0
 }
@@ -84,12 +84,16 @@ export async function fetchCredits() {
         if (!isMatchableCredit(transaction)) {
           continue
         }
+        const amountCents = Math.round(Number(transaction.transaction_amount.amount) * 100)
         credits.push({
-          // The entry reference is stable per account, so it is prefixed with
-          // the account id to stay unique across accounts.
-          externalId: `${account.uid}:${transaction.entry_reference}`,
+          // The entry reference is stable per account. Trade Republic does
+          // not send one, so the booking date and amount stand in; two
+          // identical payments on one day then share a key.
+          externalId: transaction.entry_reference
+            ? `${account.uid}:${transaction.entry_reference}`
+            : `${account.uid}:${transaction.booking_date}:${amountCents}`,
           bookingDate: transaction.booking_date!,
-          amountCents: Math.round(Number(transaction.transaction_amount.amount) * 100),
+          amountCents,
           currency: transaction.transaction_amount.currency,
           debtorName: transaction.debtor?.name ?? null,
           debtorIban: transaction.debtor_account?.iban ?? null,

@@ -123,6 +123,7 @@ describe('listSuggestions', () => {
         credit(),
         credit({ credit_debit_indicator: 'DBIT' }),
         credit({ status: 'PDNG' }),
+        // Trade Republic sends no entry_reference; date+amount stand in.
         credit({ entry_reference: undefined }),
         credit({ booking_date: undefined }),
         credit({ amount: '0.00' }),
@@ -133,7 +134,7 @@ describe('listSuggestions', () => {
     const transactions = await listSuggestions()
 
     expect(transactions.map(entry => entry.transaction.externalId).sort())
-      .toEqual(['acc-1:ref-1', 'acc-1:ref-2'])
+      .toEqual(['acc-1:2026-06-01:123456', 'acc-1:ref-1', 'acc-1:ref-2'])
     expect(transactions[0]!.transaction).toMatchObject({
       amountCents: 123456,
       debtorName: 'Example Client A',
