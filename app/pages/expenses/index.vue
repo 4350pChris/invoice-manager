@@ -1,12 +1,11 @@
 <script setup lang="ts">
+definePageMeta({ title: 'Expenses' })
+
 const { data: expenses, status } = await useFetch('/api/expenses')
 </script>
 
 <template>
-  <div class="contents">
-    <h1 class="text-3xl font-semibold">
-      Expenses
-    </h1>
+  <div class="space-y-6">
     <UAlert
       v-if="status === 'error' || !expenses"
       color="error"

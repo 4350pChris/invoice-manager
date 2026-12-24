@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { InvoiceSelection } from '~~/shared/schemas/invoices'
 
+definePageMeta({ title: 'Invoices' })
+
 const [{ data: invoices, status: invoicesStatus, refresh: refreshInvoices }, { data: clients }] = await Promise.all([
   useFetch('/api/invoices'),
   useFetch('/api/clients')
@@ -21,11 +23,8 @@ async function onSubmitInvoiceCreation(selection: InvoiceSelection, close: () =>
 </script>
 
 <template>
-  <div class="contents">
-    <div class="flex justify-between items-center">
-      <h1 class="text-3xl font-semibold">
-        Invoices
-      </h1>
+  <div class="space-y-6">
+    <div class="flex justify-end items-center">
       <div class="flex items-center gap-2">
         <UButton
           to="/invoices/import"

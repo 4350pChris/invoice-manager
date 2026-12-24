@@ -1,4 +1,6 @@
 <script setup lang="ts">
+definePageMeta({ title: 'Dashboard' })
+
 const [{ data: clients }, { data: invoices }] = await Promise.all([
   useFetch('/api/clients'),
   useFetch('/api/invoices')
@@ -46,11 +48,7 @@ const clientOptions = computed(() => [
 </script>
 
 <template>
-  <div class="contents">
-    <h1 class="text-3xl font-semibold">
-      Dashboard
-    </h1>
-
+  <div class="space-y-6">
     <UCard>
       <DashboardFilters
         v-model:year="filters.year"

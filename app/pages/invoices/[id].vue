@@ -1,10 +1,24 @@
 <script setup lang="ts">
-const { id } = useRoute().params
+definePageMeta({ title: 'Invoices' })
+
+const route = useRoute()
+const { id } = route.params
 const { data: invoice, error, refresh } = await useFetch(`/api/invoices/${id}`)
+
+const invoiceTitle = computed(() => {
+  if (!invoice.value) {
+    return 'Invoices'
+  }
+  return invoice.value.status === 'draft' ? 'Draft invoice' : `Invoice ${invoice.value.number}`
+})
+
+watchEffect(() => {
+  route.meta.title = invoiceTitle.value
+})
 </script>
 
 <template>
-  <div class="contents">
+  <div class="space-y-6">
     <UButton
       to="/invoices"
       icon="i-lucide-arrow-left"
@@ -20,9 +34,6 @@ const { data: invoice, error, refresh } = await useFetch(`/api/invoices/${id}`)
     />
     <template v-else>
       <div class="flex items-center gap-3">
-        <h1 class="text-3xl font-semibold">
-          {{ invoice.status === 'draft' ? 'Draft invoice' : `Invoice ${invoice.number}` }}
-        </h1>
         <InvoicesStatusBadge :status="invoice.status" />
         <InvoicesActions
           v-model="invoice"

@@ -1,6 +1,13 @@
 <script setup lang="ts">
+const route = useRoute()
+const pageTitle = computed(() => {
+  const title = route.meta.title
+  return typeof title === 'string' ? title : 'Invoice Manager'
+})
+
 useHead({
-  title: 'Invoice Manager',
+  title: pageTitle,
+  titleTemplate: title => title ? `${title} · Invoice Manager` : 'Invoice Manager',
   meta: [
     { name: 'viewport', content: 'width=device-width, initial-scale=1' }
   ],
@@ -11,8 +18,6 @@ useHead({
     lang: 'en'
   }
 })
-
-const route = useRoute()
 
 const links = [{
   label: 'Dashboard',
@@ -38,9 +43,14 @@ const links = [{
       class="flex flex-col min-h-screen"
     >
       <UHeader
-        title="Invoice Manager"
         :ui="{ root: 'border-transparent' }"
       >
+        <template #left>
+          <h1 class="text-lg font-semibold">
+            {{ pageTitle }}
+          </h1>
+        </template>
+
         <template #right>
           <UButton
             v-for="link in links"
@@ -78,8 +88,8 @@ const links = [{
         </template>
       </UHeader>
 
-      <UMain class="flex-1 flex items-start min-h-0">
-        <UContainer class="py-10 w-full h-full space-y-6">
+      <UMain class="min-h-0">
+        <UContainer class="py-4">
           <NuxtPage />
         </UContainer>
       </UMain>

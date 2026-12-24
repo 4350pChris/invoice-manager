@@ -3,6 +3,8 @@ import { AddressInput } from '#components'
 import { businessSchema, type Business } from '#shared/schemas/business'
 import type { Client } from '#shared/schemas/clients'
 
+definePageMeta({ title: 'Settings' })
+
 const [business, clients] = await Promise.all([
   useFetch('/api/business'),
   useFetch('/api/clients')
@@ -35,11 +37,7 @@ const { execute: createClient, loading: creatingClient } = useMutation(async (se
 </script>
 
 <template>
-  <div class="contents">
-    <h1 class="text-3xl font-semibold">
-      Settings
-    </h1>
-
+  <div class="space-y-6">
     <UAlert
       v-if="business.error.value || clients.error.value"
       color="error"

@@ -3,6 +3,8 @@ import { extractedDocumentSchema } from '#shared/schemas/imports'
 import type { ReviewDocument } from '~/utils/importReview'
 import { buildLinkedIncomeMap, suggestClient } from '~/utils/importReview'
 
+definePageMeta({ title: 'Import PDFs' })
+
 const [{ data: clients }, { data: invoices, refresh: refreshInvoices }] = await Promise.all([
   useFetch('/api/clients'),
   useFetch('/api/invoices')
@@ -173,7 +175,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="contents">
+  <div class="space-y-6">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div class="space-y-2">
         <UButton
@@ -183,9 +185,6 @@ onBeforeUnmount(() => {
           variant="ghost"
           color="neutral"
         />
-        <h1 class="text-3xl font-semibold">
-          Import PDFs
-        </h1>
         <p class="text-muted">
           Review extracted fields before approval. Nothing is saved during review.
         </p>
