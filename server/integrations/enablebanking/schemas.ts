@@ -8,19 +8,12 @@ const aspspSchema = z.object({
   country: z.string().length(2)
 })
 
-export const aspspDataSchema = aspspSchema.extend({
-  logo: z.string().optional(),
-  psu_types: z.array(z.enum(['personal', 'business'])).optional(),
-  maximum_consent_validity: z.number().int().optional()
-})
-
 export const aspspsResponseSchema = z.object({
-  aspsps: z.array(aspspDataSchema)
+  aspsps: z.array(aspspSchema)
 })
 
 export const startAuthorizationResponseSchema = z.object({
-  url: z.string(),
-  authorization_id: z.string()
+  url: z.string()
 })
 
 const accountIdentificationSchema = z.object({
@@ -31,31 +24,12 @@ export const accountResourceSchema = z.object({
   uid: z.string().uuid().nullable().optional(),
   account_id: accountIdentificationSchema.optional(),
   name: z.string().nullable().optional(),
-  currency: z.string(),
-  cash_account_type: z.string().nullable().optional()
+  currency: z.string()
 })
 
 export const authorizeSessionResponseSchema = z.object({
   session_id: z.string(),
   accounts: z.array(accountResourceSchema),
-  access: z.object({
-    valid_until: z.string().optional()
-  }).optional()
-})
-
-export const sessionStatusSchema = z.enum([
-  'AUTHORIZED',
-  'CANCELLED',
-  'CLOSED',
-  'EXPIRED',
-  'INVALID',
-  'PENDING_AUTHORIZATION',
-  'RETURNED_FROM_BANK',
-  'REVOKED'
-])
-
-export const getSessionResponseSchema = z.object({
-  status: sessionStatusSchema,
   access: z.object({
     valid_until: z.string().optional()
   }).optional()
@@ -84,5 +58,5 @@ export const successResponseSchema = z.object({
   message: z.string().optional()
 })
 
-export type AspspData = z.infer<typeof aspspDataSchema>
+export type AspspData = z.infer<typeof aspspSchema>
 export type EnableBankingTransaction = z.infer<typeof transactionSchema>

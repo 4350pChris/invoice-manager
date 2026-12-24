@@ -2,7 +2,6 @@ import { up } from 'up-fetch'
 import {
   aspspsResponseSchema,
   authorizeSessionResponseSchema,
-  getSessionResponseSchema,
   startAuthorizationResponseSchema,
   successResponseSchema,
   transactionsResponseSchema
@@ -79,13 +78,6 @@ export async function createSession(code: string) {
     method: 'POST',
     body: { code },
     schema: authorizeSessionResponseSchema
-  })
-}
-
-export async function getSession(sessionId: string) {
-  const client = createEnableBankingClient()
-  return client(`/sessions/${sessionId}`, {
-    schema: getSessionResponseSchema
   })
 }
 
