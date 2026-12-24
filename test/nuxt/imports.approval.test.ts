@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@nuxthub/db'
-import { invoiceCounters, invoices } from '../../server/db/schema/invoices'
+import { invoiceCounters, invoiceRows, invoices } from '../../server/db/schema/invoices'
 import { expenses } from '../../server/db/schema/expenses'
 import { approveImport } from '../../server/modules/imports/approval'
 import type { ImportFile } from '../../server/modules/imports/approval'
@@ -20,7 +20,13 @@ type FeeApproval = Extract<ApprovalPayload, { kind: 'junico-fee' }>
 function directPayload(invoiceNumber: string, clientId: number): DirectApproval {
   return {
     kind: 'direct',
-    lineItems: [],
+    lineItems: [{
+      project: 'Backend',
+      description: 'Projektthemen',
+      hours: 13 + 40 / 60,
+      rateCents: 4000,
+      amountCents: 54667
+    }],
     invoiceNumber,
     issueDate: '2024-11-03',
     year: 2024,
@@ -139,6 +145,35 @@ describe('approveImport with income documents', () => {
   it('rejects duplicate invoice numbers', async () => {
     await expect(approveImport(importFile, directPayload('3/2024', clientAId)))
       .rejects.toMatchObject({ statusCode: 409 })
+  })
+
+  it('stores direct line items as billable rows', async () => {
+    await approveImport(importFile, directPayload('4/2024', clientAId))
+
+    const invoice = await invoiceByNumber('4/2024')
+    const rows = await db.select().from(invoiceRows).where(eq(invoiceRows.invoiceId, invoice.id))
+    expect(rows).toMatchObject([{
+      projectName: 'Backend',
+      durationSeconds: 49200,
+      durationMinutes: 820,
+      netAmountCents: 54667
+    }])
+  })
+
+  it('stores a junico line item as a billable row', async () => {
+    await approveImport(importFile, {
+      ...junicoIncomePayload('JU-4000', clientBId),
+      lineItem: { description: 'Backend', hours: 5, rateCents: 5000, amountCents: 25000 }
+    })
+
+    const invoice = await invoiceByNumber('JU-4000')
+    const rows = await db.select().from(invoiceRows).where(eq(invoiceRows.invoiceId, invoice.id))
+    expect(rows).toMatchObject([{
+      projectName: 'Backend',
+      durationSeconds: 18000,
+      durationMinutes: 300,
+      netAmountCents: 25000
+    }])
   })
 
   it('stores the tax treatment of exempt income invoices', async () => {

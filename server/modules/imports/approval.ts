@@ -1,4 +1,5 @@
 import { and, eq, isNull } from 'drizzle-orm'
+import { createHash } from 'node:crypto'
 import { db } from '@nuxthub/db'
 import { clientSchema } from '#shared/schemas/clients'
 import { expenseRecordSchema, type ExpenseRecord } from '#shared/schemas/expenses'
@@ -7,7 +8,7 @@ import type { InvoiceRecord } from '#shared/schemas/invoices'
 import { business } from '#server/db/schema/business'
 import { clients } from '#server/db/schema/clients'
 import { expenses } from '#server/db/schema/expenses'
-import { invoices } from '#server/db/schema/invoices'
+import { invoiceRows, invoices } from '#server/db/schema/invoices'
 import { storeDocument } from '#server/modules/documents'
 import { raiseInvoiceCounterForDirectInvoice } from '#server/modules/invoices/numbering'
 import { getInvoice } from '#server/modules/invoices/queries'
@@ -56,6 +57,20 @@ function approveFeeImport(file: ImportFile, payload: Extract<ApprovalPayload, { 
   })
 }
 
+// invoice_rows.projectId is free text in the import path, but the API
+// schema validates rows with a UUID pattern. Derive a stable UUID from
+// the project name so the same project always maps to the same id.
+function projectIdFor(projectName: string): string {
+  const digest = createHash('sha256').update(projectName).digest('hex')
+  return [
+    digest.slice(0, 8),
+    digest.slice(8, 12),
+    `4${digest.slice(13, 16)}`,
+    `8${digest.slice(17, 20)}`,
+    digest.slice(20, 32)
+  ].join('-')
+}
+
 function approveIncomeImport(
   businessDetails: typeof business.$inferSelect,
   file: ImportFile,
@@ -97,6 +112,43 @@ function approveIncomeImport(
       paymentDueDate: payload.kind === 'junico-income' ? payload.paymentDueDate : null,
       paymentDate: null
     }).returning({ id: invoices.id }).get()
+
+    // Billable hours feed the dashboard through invoice_rows; direct invoices
+    // carry one row per project, junico at most one line item. Descriptions
+    // stay visible on the approval screen only — invoice_rows has no column
+    // for them.
+    const draftRows: { project: string, hours: number, amountCents: number }[] = []
+    if (payload.kind === 'direct') {
+      for (const item of payload.lineItems) {
+        if (item.hours !== null) {
+          draftRows.push({ project: item.project, hours: item.hours, amountCents: item.amountCents })
+        }
+      }
+    } else if (payload.lineItem && payload.lineItem.hours !== null) {
+      draftRows.push({ project: payload.lineItem.description, hours: payload.lineItem.hours, amountCents: payload.lineItem.amountCents })
+    }
+
+    const rowsByProject = new Map<string, { durationHours: number, netAmountCents: number }>()
+    for (const row of draftRows) {
+      const existing = rowsByProject.get(row.project)
+      if (existing) {
+        existing.durationHours += row.hours
+        existing.netAmountCents += row.amountCents
+      } else {
+        rowsByProject.set(row.project, { durationHours: row.hours, netAmountCents: row.amountCents })
+      }
+    }
+
+    if (rowsByProject.size > 0) {
+      await tx.insert(invoiceRows).values([...rowsByProject.entries()].map(([projectName, totals]) => ({
+        invoiceId: id,
+        projectId: projectIdFor(projectName),
+        projectName,
+        durationSeconds: Math.round(totals.durationHours * 3600),
+        durationMinutes: Math.round(totals.durationHours * 60),
+        netAmountCents: totals.netAmountCents
+      })))
+    }
 
     if (payload.kind === 'direct') {
       await raiseInvoiceCounterForDirectInvoice(payload.invoiceNumber, payload.issueDate, tx)

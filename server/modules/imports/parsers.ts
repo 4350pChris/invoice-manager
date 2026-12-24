@@ -1,4 +1,4 @@
-import type { ImportKind, ExtractedDocument, ExtractedLineItem } from '#shared/schemas/imports'
+import type { ImportKind, ExtractedDocument, ExtractedLineItem, ExtractedDirectLineItem } from '#shared/schemas/imports'
 import type { PdfPageText, PdfTextItem } from './pdf'
 import { extractPdfText, LINE_TOLERANCE } from './pdf'
 
@@ -115,9 +115,9 @@ function itemsNear(pages: PdfPageText[], y: number, tolerance: number): PdfTextI
 }
 
 // The direct template prints its work table in fixed columns. All cells of a
-// row share one y; wrapped descriptions continue on their own lines 12-13pt
-// below the row, inside the description column only.
-function parseDirectLineItems(pages: PdfPageText[]): ExtractedLineItem[] {
+// row share one y; wrapped text continues on its own lines 12-13pt below the
+// row, inside the project or description column only.
+function parseDirectLineItems(pages: PdfPageText[]): ExtractedDirectLineItem[] {
   const firstPage = pages[0]
   if (!firstPage) {
     return []
@@ -155,7 +155,7 @@ function parseDirectLineItems(pages: PdfPageText[]): ExtractedLineItem[] {
       inRange(item, minutenX - 5, taetigkeitX - 5) && item.text !== '€'))
     .sort((a, b) => b - a)
 
-  const lineItems: ExtractedLineItem[] = []
+  const lineItems: ExtractedDirectLineItem[] = []
   for (const [index, rowY] of rowYs.entries()) {
     const rowItems = itemsNear(pages, rowY, LINE_TOLERANCE)
     const hoursItem = rowItems.find(item => inRange(item, stundenX - 5, minutenX - 5) && item.text !== '€')
@@ -166,6 +166,22 @@ function parseDirectLineItems(pages: PdfPageText[]): ExtractedLineItem[] {
       continue
     }
     const nextRowY = rowYs[index + 1]
+    const rowProject = firstPage.items
+      .filter(item =>
+        inRange(item, projektItem.x - 5, stundenX - 5)
+        && Math.abs(item.y - rowY) <= LINE_TOLERANCE)
+      .sort((a, b) => a.x - b.x)
+    const projectContinuationItems = firstPage.items
+      .filter(item =>
+        inRange(item, projektItem.x - 5, stundenX - 5)
+        && item.y < rowY - LINE_TOLERANCE
+        && item.y > (nextRowY ?? netLine.y) + LINE_TOLERANCE)
+      .sort((a, b) => b.y - a.y)
+    const project = [...rowProject, ...projectContinuationItems]
+      .map(item => item.text)
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim()
     const rowDescription = firstPage.items
       .filter(item =>
         inRange(item, taetigkeitX - 5, stundensatzX - 5)
@@ -183,6 +199,7 @@ function parseDirectLineItems(pages: PdfPageText[]): ExtractedLineItem[] {
       .replace(/\s+/g, ' ')
       .trim()
     lineItems.push({
+      project,
       description,
       hours: Number(hoursItem.text) + Number(minutesItem.text) / 60,
       rateCents: parseAmountCents(rateItem.text),

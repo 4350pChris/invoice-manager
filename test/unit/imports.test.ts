@@ -66,24 +66,28 @@ describe('direct invoice parser', () => {
       kind: 'direct',
       lineItems: [
         {
+          project: 'Backend',
           description: 'Analyse',
           hours: 20 + 16 / 60,
           rateCents: 4000,
           amountCents: 81067
         },
         {
+          project: 'Frontend',
           description: 'Analyse',
           hours: 2 + 50 / 60,
           rateCents: 4000,
           amountCents: 11333
         },
         {
+          project: 'Code Supervision',
           description: 'Besprechungen',
           hours: 35 + 15 / 60,
           rateCents: 4000,
           amountCents: 141000
         },
         {
+          project: 'Dev Ops',
           description: 'Wartung',
           hours: 10 + 20 / 60,
           rateCents: 4000,
@@ -97,30 +101,35 @@ describe('direct invoice parser', () => {
       kind: 'direct',
       lineItems: [
         {
+          project: 'Backend',
           description: 'Projektthemen, Unterlagen',
           hours: 13 + 40 / 60,
           rateCents: 4000,
           amountCents: 54667
         },
         {
+          project: 'Frontend',
           description: 'Unterlagen',
           hours: 1 + 37 / 60,
           rateCents: 4000,
           amountCents: 6467
         },
         {
+          project: 'Code Supervision',
           description: 'Besprechungen',
           hours: 11 + 10 / 60,
           rateCents: 4000,
           amountCents: 44667
         },
         {
+          project: 'Dev Ops',
           description: 'Wartung',
           hours: 7,
           rateCents: 4000,
           amountCents: 28000
         },
         {
+          project: 'Altes Honorar',
           description: 'Reviews',
           hours: 3 + 5 / 60,
           rateCents: 2000,

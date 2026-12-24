@@ -171,11 +171,11 @@ function formatHours(hours: number | null) {
         class="sm:col-span-2"
       >
         <p
-          v-for="item in draft.lineItems"
-          :key="item.description"
+          v-for="(item, index) in draft.lineItems"
+          :key="index"
           class="text-sm text-muted"
         >
-          {{ item.description }}: {{ formatHours(item.hours) }} h ×
+          {{ item.project }} — {{ item.description }}: {{ formatHours(item.hours) }} h ×
           {{ formatAmount(item.rateCents) }} = {{ formatAmount(item.amountCents) }}
         </p>
       </UFormField>

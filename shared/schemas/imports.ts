@@ -23,6 +23,12 @@ const extractedLineItemSchema = z.object({
 
 export type ExtractedLineItem = z.infer<typeof extractedLineItemSchema>
 
+// Direct invoices come from the app's own table layout, which also names
+// the project per row; junico invoices have no project column.
+const extractedDirectLineItemSchema = extractedLineItemSchema.extend({ project: z.string() })
+
+export type ExtractedDirectLineItem = z.infer<typeof extractedDirectLineItemSchema>
+
 const invoiceNumberSchema = z.string().trim().min(1)
 
 const extractedDirectSchema = z.object({
@@ -38,7 +44,7 @@ const extractedDirectSchema = z.object({
   vatAmountCents: amountCentsSchema,
   grossAmountCents: amountCentsSchema,
   paymentPeriodDays: paymentPeriodDaysSchema.nullable(),
-  lineItems: z.array(extractedLineItemSchema)
+  lineItems: z.array(extractedDirectLineItemSchema)
 })
 
 const extractedJunicoIncomeSchema = z.object({
