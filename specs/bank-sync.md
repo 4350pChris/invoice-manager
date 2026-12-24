@@ -1,68 +1,77 @@
 # Bank sync and payment matching
 
-Status: Planning. All decisions below are confirmed by the user.
+Status: Implemented. This document describes what was built; open questions from the first live run are listed at the end.
 
 ## Scope
 
-The application connects to the user's Trade Republic bank account through an open banking aggregator. A sync reads booked transactions and marks sent invoices as paid when a bank credit matches the expected payout. This removes manual payment tracking for Junico invoices, where the bank payout, not the gross invoice amount, arrives.
+The application connects to the user's Trade Republic bank account through Enable Banking. Bank credits that match the expected payout of a sent invoice mark that invoice paid. This removes manual payment tracking for Junico invoices, where the bank payout (gross minus the linked Community Fee), not the gross invoice amount, arrives.
 
-Rejected routes: the official Trade Republic PSD2 API (for licensed TPPs only, needs eIDAS QSeal certificates), the official CSV export, and unofficial APIs that use app credentials (they violate Trade Republic's terms).
+Rejected routes: the official Trade Republic PSD2 API (licensed TPPs only), the official CSV export, and unofficial APIs using app credentials.
 
 ## Confirmed decisions
 
-1. Aggregator: Enable Banking, restricted production mode. Self-serve signup, no contract, free for the user's own linked accounts. The Trade Republic connector for Germany is confirmed. Full (unrestricted) production needs a signed contract and KYB and is out of scope. Fallback: GoCardless Bank Account Data, only usable if an existing account already exists (it has accepted no new sign-ups since July 2025; the former free tier allowed up to 50 bank connections per month).
-2. Consent redirect: the application runs inside a VPN (Tailscale, `invoices.example.com`). The redirect URL points to a public forwarding endpoint, `https://invoices.example.com/`, hosted by a redirect-only Traefik router in the private infrastructure repository. It forwards path and query to `invoices.example.com` with a 302. The app itself stays VPN-only. Requires one public DNS record for `invoices.example.com`.
-3. Matching: a credit transaction that matches the expected payout of exactly one sent invoice marks that invoice paid automatically. Ambiguous or unmatched credits stay open for manual review.
-4. Sync trigger: a manual sync button plus a daily scheduled task.
+1. Aggregator: Enable Banking, restricted production mode (own accounts only). Self-serve signup, no contract. The Trade Republic connector for Germany is confirmed.
+2. No transaction storage: transactions are matched in memory per request and never written to the database. Only opaque dismissed references are stored. This keeps client payment data (names, IBANs, amounts) out of the database.
+3. Matching: a credit whose amount equals the expected payout of exactly one sent invoice marks that invoice paid automatically (daily task and, effectively, the same rule a user confirms manually). Ambiguous or unmatched credits stay open for manual review in the settings.
+4. Sync trigger: a live fetch when the settings page loads (with a refresh button), plus a daily scheduled task that applies unique matches.
+5. `payInvoice` in `server/modules/invoices/payment.ts` stays the only path to `paid`: it updates only invoices with status `sent`, atomically. This is also the duplicate-payment protection; no extra state is needed.
 
-## Consent flow (Enable Banking)
+## Consent flow (Enable Banking session flow)
 
-Details follow the official docs (`enablebanking.com/docs/api/quick-start`), read at implementation time. Shape as researched in December 2026:
+The hosted Enable Banking API is session-based. Keys live in the environment (`NUXT_ENABLEBANKING_APP_ID`, `NUXT_ENABLEBANKING_PRIVATE_KEY`), never in the repository.
 
-1. Signup and application in the Enable Banking Control Panel. A production application activates in restricted mode without contract or KYB.
-2. Authentication uses an RSA private key from the application settings to sign a JWT; the API exchanges it for an access token. Keys live in the environment, never in the repository.
-3. The Control Panel activates the application once through "Activate by linking accounts" (see `enablebanking.com/docs/api/linked-accounts`): the user links one own account through the Enable Banking and bank consent pages. This activation only switches the application to restricted mode; it does not authorize API access for the application.
-4. `GET /aspsps/` lists banks; the Trade Republic institution is identified by name and BIC at link time.
-5. `GET /accounts/` lists the linked accounts; `GET /accounts/{uid}/transactions/?date_from=...` returns booked transactions with amount, currency, date, and counterparty (name, BIC/IBAN where available).
-6. Consent lasts up to six months for most banks; after that the user re-authenticates through the application's connect flow. The UI shows the consent state and offers reconnect.
-7. Banks limit background fetches to about four per day per account. The daily task stays far below that limit.
+1. Every request authenticates with a JWT signed with the application's private key: header `{ typ: 'JWT', alg: RS256 | EdDSA, kid: <app id> }`, claims `iss: enablebanking.com`, `aud: api.enablebanking.com`, `iat`, `exp ≤ iat + 24h`. Ed25519 keys sign with EdDSA, RSA keys with RS256; the key type selects the algorithm.
+2. `GET /aspsps?country=DE` lists banks; the user picks one in the connect modal.
+3. `POST /auth` with `{ access: { valid_until }, aspsp: { name, country }, state, redirect_url, psu_type: 'personal', psu_id: 'invoice-manager' }` returns the consent URL. The app stores a pending `bank_connections` row keyed by `state` (CSRF binding).
+4. The bank redirects to the whitelisted `redirect_url` with `code`/`state`, or `error`/`error_description` on refusal. The whitelisted URI is `https://invoices.ts.ennen.dev/eb/callback` (tailnet host with a public DNS record). Fallback if Enable Banking rejects the tailnet host: a redirect-only Traefik router on `invoices.ennen.dev` in the private infrastructure repository.
+5. `POST /sessions { code }` exchanges the code for a session and the account list. The row becomes `authorized` with `session_id`, accounts (uid, IBAN, name, currency), and consent expiry.
+6. Consent lasts up to 180 days (requested `valid_until`); after that the user reconnects. `DELETE /sessions/{id}` revokes the consent on disconnect.
+7. The application is activated in the Enable Banking Control Panel through "Activate by linking accounts".
 
 ## Data model
 
-Two new tables in `server/db/schema/bank.ts`:
+`server/db/schema/bank.ts`, migrations `0001_bank_sync` + `0002_bank_no_store`:
 
-- `bank_connections` (one active row): institution ID and name, account ID (uid) and IBAN, consent state and expiry, private key reference, last synced at.
-- `bank_transactions`: unique external transaction ID, booking date, amount cents, currency, debtor name and IBAN, description, state (`unmatched`, `applied`, `ignored`), matched invoice ID, applied at.
-
-State changes run in one transaction. `payInvoice` in `server/modules/invoices/payment.ts` stays the only path to `paid`: it updates only invoices with status `sent`, atomically.
+- `bank_connections` (one active row): `aspspName`, `aspspCountry`, `state`, `status` (`pending`, `authorized`, `expired`, `revoked`, `failed`), `sessionId`, `accounts` (JSON of uid/IBAN/name/currency), `accessValidUntil`, `lastError`, `createdAt`.
+- `ignored_bank_transactions`: `externalId` (unique), `createdAt`. Opaque reference strings only; no amounts, names, or IBANs.
 
 ## Matching rules
 
-- Only credits (positive EUR amounts) are candidates.
-- The expected payout of a sent invoice is its gross amount. For Junico invoices with a linked Community Fee expense (`relatedInvoiceId`), the expected payout is income gross minus fee gross. A Junico invoice without a linked fee has an unknown payout; the matcher skips it until the fee exists.
-- Auto-apply only when the transaction amount equals the expected payout of exactly one sent invoice. Ambiguity, no match, or a transaction already applied leaves the transaction unmatched.
-- Applied transactions are idempotent: the unique transaction ID and the `applied` state prevent duplicate payment marking.
-- Manual review lists unmatched credits with the sent invoices of equal amount as candidates. The user applies one candidate (through `payInvoice`) or ignores the transaction. Manual apply does not require uniqueness.
+- Only booked credits (`CRDT` + `BOOK`) with a positive amount, a stable `entry_reference`, and a `booking_date` are candidates.
+- The external reference is `` `${accountUid}:${entry_reference}` ``; it identifies a payment across fetches.
+- The expected payout of a sent invoice is its gross amount. For Junico invoices (`source: 'junico'`) with a linked Community Fee expense (`relatedInvoiceId`), it is income gross minus fee gross. A Junico invoice without a linked fee has an unknown payout; the matcher skips it until the fee is imported.
+- Auto-apply (daily task): a credit matching exactly one sent payout calls `payInvoice` with the booking date as payment date. Ambiguous (two or more equal payouts) and unmatched credits are left alone. Dismissed references are skipped.
+- Manual review (settings page): unmatched credits are listed with the sent invoices of equal payout as candidate buttons. Applying a candidate opens a confirm modal with the payment date prefilled from the booking date and pays through the normal payment flow. Dismissing a credit stores its external reference so it stops appearing.
 
 ## Interfaces
 
-- `POST /api/bank/connect`: creates agreement and requisition, returns the consent link.
-- `GET /api/bank/callback?ref=`: checks requisition status, stores the connection when linked.
-- `GET /api/bank/status`: connection state, consent expiry, last sync.
-- `POST /api/bank/sync`: fetches transactions, upserts by external ID, runs the matcher, returns a summary.
-- `POST /api/bank/transactions/{id}/apply` with an invoice ID: manual apply.
-- `POST /api/bank/transactions/{id}/ignore`: manual ignore.
-- Scheduled task `sync-bank-transactions`, daily at 05:00, reuses the sync service.
+- `GET /api/bank/aspsps`: banks available in Germany.
+- `POST /api/bank/connect { name, country }`: starts the consent flow, returns the consent URL.
+- `GET /eb/callback` (server route, whitelisted redirect target): exchanges the code, records success or failure, redirects to `/settings?bankConnected=1` or `/settings?bankError=...`.
+- `GET /api/bank/status`: the single connection row or `null`.
+- `DELETE /api/bank`: revokes the consent (best effort) and removes the connection.
+- `GET /api/bank/transactions`: live fetch + match; returns `{ transactions: [{ transaction, candidates }] }`.
+- `POST /api/bank/transactions/ignore { externalId }`: dismiss a credit.
+- Manual apply uses the existing `POST /api/invoices/{id}/pay` with a payment date; there is no bank-specific apply endpoint.
+- Scheduled task `sync-bank-transactions`, daily at 05:00: runs the auto-apply pass, returns `{ applied }` or `{ error }`. Bank rate limits (~4 background fetches per day per account) are respected by design: one scheduled fetch plus manual fetches.
 
 ## User interface
 
-- A bank section in `app/pages/settings.vue`: connection status, consent expiry, last sync, connect and reconnect buttons, sync button, and the unmatched transactions list with apply and ignore actions.
-- A callback page `app/pages/bank/callback.vue` that finishes the connection and returns to settings.
+A bank section in `app/pages/settings.vue` (component `app/components/settings/BankConnection.vue`):
 
-## Deployment prerequisites (private infrastructure repository)
+- Connection card: status alerts (pending/failed/inactive), bank name, consent expiry, account list, connect/reconnect modal with the bank picker, disconnect button, refresh button.
+- Incoming payments list (shown when connected): unmatched credits with amount, date, sender, and reference; candidate buttons per equal-payout invoice opening the confirm modal; ignore button; a hint when no sent invoice matches.
 
-- A public DNS record for `invoices.example.com` on the VPS.
-- Redirect-only Traefik router on the public Traefik: `Host('invoices.example.com')` with a `redirectRegex` middleware to `https://invoices.example.com/$1`. No new container, no public exposure of the app.
-- Enable Banking application ID and private key in the compose `.env` file.
+## Deployment prerequisites
+
+- Enable Banking application ID and private key in the environment (dev `.env`, prod compose env).
+- Migrations `0001_bank_sync` and `0002_bank_no_store` applied to the target database in order (`applyMigrationsDuringBuild` is false; apply before or during deploy).
+- The redirect URI `https://invoices.ts.ennen.dev/eb/callback` whitelisted in the Enable Banking application.
+
+## Open questions (first live run)
+
+- Does the Trade Republic connector return `entry_reference` and `booking_date` for transactions? Without a stable reference the external ID has no basis and matching needs a fallback key.
+- Is `psu_id: 'invoice-manager'` accepted for a personal connection?
+- Does the tailnet redirect URI pass Enable Banking's redirect validation in restricted mode?
 
 Sources: [Enable Banking quick start](https://enablebanking.com/docs/api/quick-start/), [Enable Banking linked accounts](https://enablebanking.com/docs/api/linked-accounts/), [GoCardless Bank Account Data](https://docs.gocardless.com/bank-account-data/), Trade Republic PSD2 developer pages (open-banking.traderepublic.com).
