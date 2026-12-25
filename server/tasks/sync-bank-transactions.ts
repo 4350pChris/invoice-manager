@@ -7,9 +7,11 @@ export default defineTask({
   },
   async run() {
     // One result shape avoids a union return that the task types reject.
-    const result: { applied?: number, error?: string } = {}
+    const result: { applied?: number, dated?: number, error?: string } = {}
     try {
-      result.applied = (await autoApplyUniqueMatches()).applied
+      const outcome = await autoApplyUniqueMatches()
+      result.applied = outcome.applied
+      result.dated = outcome.dated
     } catch (error) {
       // No connection, expired consent, or a bank outage must not fail the
       // daily run; the next run retries.

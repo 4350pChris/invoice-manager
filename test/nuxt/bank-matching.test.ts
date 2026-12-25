@@ -201,7 +201,7 @@ describe('autoApplyUniqueMatches', () => {
       transactions: [credit({ amount: '933.36', booking_date: '2026-06-05' })]
     })
 
-    expect(await autoApplyUniqueMatches()).toEqual({ applied: 1 })
+    expect(await autoApplyUniqueMatches()).toEqual({ applied: 1, dated: 0 })
     const paid = (await db.select().from(invoices).where(eq(invoices.id, invoice.id)).get())!
     expect(paid).toMatchObject({ status: 'paid', paymentDate: '2026-06-05' })
   })
@@ -218,7 +218,7 @@ describe('autoApplyUniqueMatches', () => {
       ]
     })
 
-    expect(await autoApplyUniqueMatches()).toEqual({ applied: 0 })
+    expect(await autoApplyUniqueMatches()).toEqual({ applied: 0, dated: 0 })
     const rows = await db.select().from(invoices).all()
     expect(rows.every(row => row.status === 'sent')).toBe(true)
   })
@@ -229,7 +229,7 @@ describe('autoApplyUniqueMatches', () => {
     await ignoreCredit('acc-1:ref-1')
     enablebanking.getTransactions.mockResolvedValue({ transactions: [credit({ amount: '1000.00' })] })
 
-    expect(await autoApplyUniqueMatches()).toEqual({ applied: 0 })
+    expect(await autoApplyUniqueMatches()).toEqual({ applied: 0, dated: 0 })
   })
 
   it('applies a duplicate credit only once', async () => {
@@ -241,7 +241,40 @@ describe('autoApplyUniqueMatches', () => {
 
     // The second credit still sees the stale payout list, but payInvoice
     // refuses the already paid invoice.
-    expect(await autoApplyUniqueMatches()).toEqual({ applied: 1 })
+    expect(await autoApplyUniqueMatches()).toEqual({ applied: 1, dated: 0 })
+  })
+})
+
+describe('backfilling payment dates', () => {
+  it('dates an imported paid invoice from an unambiguous credit', async () => {
+    await seedConnection()
+    await seedInvoice({ source: 'direct', status: 'paid' })
+    enablebanking.getTransactions.mockResolvedValue({ transactions: [credit({ amount: '1000.00' })] })
+
+    expect(await autoApplyUniqueMatches()).toEqual({ applied: 0, dated: 1 })
+    const [row] = await db.select().from(invoices).all()
+    expect(row).toMatchObject({ status: 'paid', paymentDate: '2026-06-01' })
+  })
+
+  it('leaves dates blank when the amount is ambiguous across invoices', async () => {
+    await seedConnection()
+    await seedInvoice({ source: 'direct', status: 'paid' })
+    await seedInvoice({ source: 'direct', number: 'DI-2' })
+    enablebanking.getTransactions.mockResolvedValue({ transactions: [credit({ amount: '1000.00' })] })
+
+    expect(await autoApplyUniqueMatches()).toEqual({ applied: 1, dated: 0 })
+    const [paid] = await db.select().from(invoices).all().then(rows => rows.filter(row => row.status === 'paid'))
+    expect(paid).toMatchObject({ paymentDate: null })
+  })
+
+  it('leaves dates blank when two imported invoices share the amount', async () => {
+    await seedConnection()
+    await seedInvoice({ source: 'direct', status: 'paid' })
+    await seedInvoice({ source: 'direct', number: 'DI-2', status: 'paid' })
+    enablebanking.getTransactions.mockResolvedValue({ transactions: [credit({ amount: '1000.00' })] })
+
+    expect(await autoApplyUniqueMatches()).toEqual({ applied: 0, dated: 0 })
+    expect(await db.select().from(invoices).all().then(rows => rows.every(row => row.paymentDate === null))).toBe(true)
   })
 })
 
