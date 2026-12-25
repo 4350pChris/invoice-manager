@@ -62,7 +62,9 @@ const links = [{
             :label="link.label"
             color="neutral"
             variant="ghost"
-            class="hidden lg:inline-flex font-medium text-muted hover:text-highlighted"
+            exact
+            active-color="primary"
+            class="hidden lg:inline-flex font-medium"
           />
 
           <USeparator
