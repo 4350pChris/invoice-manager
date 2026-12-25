@@ -5,16 +5,27 @@ const now = new Date()
 const year = ref(now.getFullYear())
 const quarter = ref(Math.floor(now.getMonth() / 3) + 1)
 
-const { data: report, status } = await useFetch('/api/tax/ustva', {
+const { data: ustva, status: ustvaStatus } = await useFetch('/api/tax/ustva', {
   query: { year, quarter },
   watch: [year, quarter]
 })
 
+const { data: eur, status: eurStatus } = await useFetch('/api/tax/eur', {
+  query: { year },
+  watch: [year]
+})
+
 const years = Array.from({ length: 5 }, (_, i) => now.getFullYear() - 4 + i)
 
+const tableColumns = [
+  { accessorKey: 'kz', header: 'Kz' },
+  { accessorKey: 'label', header: 'Description' },
+  { accessorKey: 'euros', header: 'EUR' }
+]
+
 // Copy-friendly rows for Mein ELSTER: Kz | label | whole euros.
-const rows = computed(() => {
-  const result = report.value
+const ustvaRows = computed(() => {
+  const result = ustva.value
   if (!result) {
     return []
   }
@@ -39,45 +50,112 @@ const rows = computed(() => {
         :items="years"
         class="w-32"
       />
-      <USelect
-        v-model="quarter"
-        :items="[1, 2, 3, 4]"
-        class="w-32"
-      />
     </div>
 
-    <UAlert
-      v-if="status === 'error' || !report"
-      color="error"
-      title="Could not load UStVA report"
-    />
-    <template v-else>
-      <UAlert
-        v-for="warning in report.warnings"
-        :key="warning"
-        color="warning"
-        :title="warning"
-      />
-      <UAlert
-        v-if="report.excluded.zeroRateInvoiceCount > 0"
-        color="neutral"
-        :title="`${report.excluded.zeroRateInvoiceCount} VAT-free invoice(s), €${report.excluded.zeroRateNetEuros} — not part of the UStVA Kennzahlen`"
-      />
+    <section class="space-y-4">
+      <div class="flex gap-2 items-center">
+        <h2 class="text-lg font-semibold">
+          UStVA
+        </h2>
+        <USelect
+          v-model="quarter"
+          :items="[1, 2, 3, 4]"
+          class="w-24"
+        />
+      </div>
 
-      <UTable
-        :data="rows"
-        :columns="[{ accessorKey: 'kz', header: 'Kz' }, { accessorKey: 'label', header: 'Description' }, { accessorKey: 'euros', header: 'EUR' }]"
+      <UAlert
+        v-if="ustvaStatus === 'error' || !ustva"
+        color="error"
+        title="Could not load UStVA report"
       />
+      <template v-else>
+        <UAlert
+          v-for="warning in ustva.warnings"
+          :key="warning"
+          color="warning"
+          :title="warning"
+        />
+        <UAlert
+          v-if="ustva.excluded.zeroRateInvoiceCount > 0"
+          color="neutral"
+          :title="`${ustva.excluded.zeroRateInvoiceCount} VAT-free invoice(s), €${ustva.excluded.zeroRateNetEuros} — not part of the UStVA Kennzahlen`"
+        />
 
-      <p class="text-sm text-muted">
-        Period {{ report.periodCode }} · {{ report.year }} Q{{ report.quarter }} · Soll basis (invoice dates).
-        Copy the euro values into <a
-          href="https://www.elster.de"
-          target="_blank"
-          rel="noopener"
-          class="underline"
-        >Mein ELSTER</a>.
-      </p>
-    </template>
+        <UTable
+          :data="ustvaRows"
+          :columns="tableColumns"
+        />
+
+        <p class="text-sm text-muted">
+          Period {{ ustva.periodCode }} · Soll basis (invoice dates).
+          Copy the euro values into <a
+            href="https://www.elster.de"
+            target="_blank"
+            rel="noopener"
+            class="underline"
+          >Mein ELSTER</a>.
+        </p>
+      </template>
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="text-lg font-semibold">
+        EÜR {{ eur?.year ?? year }}
+      </h2>
+
+      <UAlert
+        v-if="eurStatus === 'error' || !eur"
+        color="error"
+        title="Could not load EÜR report"
+      />
+      <template v-else>
+        <ul
+          v-if="eur.warnings.length"
+          class="text-sm text-muted space-y-1"
+        >
+          <li
+            v-for="warning in eur.warnings"
+            :key="warning"
+            class="flex gap-2 items-start"
+          >
+            <UIcon
+              name="i-lucide-alert-triangle"
+              class="size-4 shrink-0 text-warning"
+            />
+            {{ warning }}
+          </li>
+        </ul>
+        <ul class="text-sm text-muted space-y-1">
+          <li
+            v-for="note in eur.manualNotes"
+            :key="note"
+            class="flex gap-2 items-start"
+          >
+            <UIcon
+              name="i-lucide-pencil"
+              class="size-4 shrink-0"
+            />
+            {{ note }}
+          </li>
+        </ul>
+
+        <UTable
+          :data="eur.income"
+          :columns="tableColumns"
+        />
+        <UTable
+          :data="eur.expenses"
+          :columns="tableColumns"
+        />
+
+        <p class="text-sm text-muted">
+          Income €{{ eur.incomeSumEuros }} − expenses €{{ eur.expenseSumEuros }}
+          = profit <strong>€{{ eur.profitEuros }}</strong> (Kz 219, steuerpflichtiger Gewinn).
+          Cash basis (payment dates). Kennzahlen are stable across form years;
+          printed line numbers differ (2025 vs 2026 forms).
+        </p>
+      </template>
+    </section>
   </div>
 </template>
