@@ -6,14 +6,13 @@ const { expenses } = defineProps<{
   expenses: ExpenseRecord[]
 }>()
 
+const emit = defineEmits<{ updated: [] }>()
+
+const ExpensesCategorySelect = resolveComponent('ExpensesCategorySelect')
 const ExpensesRelatedInvoice = resolveComponent('ExpensesRelatedInvoice')
 const UButton = resolveComponent('UButton')
 
 const columns: TableColumn<ExpenseRecord>[] = [
-  {
-    accessorKey: 'invoiceNumber',
-    header: 'Invoice Number'
-  },
   {
     id: 'period',
     header: 'Period',
@@ -22,7 +21,10 @@ const columns: TableColumn<ExpenseRecord>[] = [
   {
     accessorKey: 'category',
     header: 'Category',
-    cell: ({ row }) => formatCategory(row.original.category)
+    cell: ({ row }) => h(ExpensesCategorySelect, {
+      expense: row.original,
+      onUpdated: () => emit('updated')
+    })
   },
   {
     id: 'relatedInvoice',

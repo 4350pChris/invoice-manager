@@ -17,6 +17,7 @@ const { data: expenses, status, refresh } = await useFetch('/api/expenses')
       </div>
       <ExpensesTable
         :expenses="expenses"
+        @updated="refresh()"
       />
     </template>
   </div>
