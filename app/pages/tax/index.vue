@@ -142,15 +142,24 @@ const ustvaRows = computed(() => {
             {{ note }}
           </li>
         </ul>
-
-        <UTable
-          :data="eur.income"
-          :columns="tableColumns"
-        />
-        <UTable
-          :data="eur.expenses"
-          :columns="tableColumns"
-        />
+        <div>
+          <h3 class="font-semibold">
+            Income
+          </h3>
+          <UTable
+            :data="eur.income"
+            :columns="tableColumns"
+          />
+        </div>
+        <div>
+          <h3 class="font-semibold">
+            Expenses
+          </h3>
+          <UTable
+            :data="eur.expenses"
+            :columns="tableColumns"
+          />
+        </div>
 
         <p class="text-sm text-muted">
           Income €{{ eur.incomeSumEuros }} − expenses €{{ eur.expenseSumEuros }}
