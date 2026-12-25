@@ -37,3 +37,14 @@ export const expenseRecordSchema = z.object({
 })
 
 export type ExpenseRecord = z.infer<typeof expenseRecordSchema>
+
+export const createExpenseSchema = z.object({
+  // Supplier invoice number; the module generates an internal one when absent.
+  invoiceNumber: z.string().trim().nonempty().optional(),
+  issueDate: z.iso.date(),
+  category: expenseCategorySchema,
+  netAmountCents: amountCentsSchema,
+  vatAmountCents: amountCentsSchema
+})
+
+export type CreateExpense = z.infer<typeof createExpenseSchema>
