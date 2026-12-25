@@ -13,13 +13,15 @@ const directPdf = () => fixture('direct-october.pdf')
 const zeroPaddedPdf = () => fixture('direct-september.pdf')
 const splitVatPdf = () => fixture('direct-split-vat.pdf')
 const unpaddedDatePdf = () => fixture('direct-unpadded-date.pdf')
+const legacyPdf = () => fixture('direct-legacy.pdf')
 const taxedPdf = () => fixture('junico-income-vat.pdf')
 const exemptPdf = () => fixture('junico-income-exempt.pdf')
 const feePdf = () => fixture('junico-fee.pdf')
 
 describe('import document detection', () => {
   it('detects the document kind of each fixture', async () => {
-    expect(detectImportKind(await extractPdfText(directPdf()))).toBe('direct')
+    expect(detectImportKind(await extractPdfText(unpaddedDatePdf()))).toBe('direct')
+    expect(detectImportKind(await extractPdfText(legacyPdf()))).toBe('direct')
     expect(detectImportKind(await extractPdfText(taxedPdf()))).toBe('junico-income')
     expect(detectImportKind(await extractPdfText(exemptPdf()))).toBe('junico-income')
     expect(detectImportKind(await extractPdfText(feePdf()))).toBe('junico-fee')
@@ -82,6 +84,53 @@ describe('direct invoice parser', () => {
       issueDate: '2025-11-04',
       year: 2025,
       month: 10
+    })
+  })
+
+  it('parses the legacy Kleinunternehmer template without VAT lines', async () => {
+    const extracted = await extractDocument(legacyPdf())
+    expect(extracted).toMatchObject({
+      kind: 'direct',
+      invoiceNumber: '4/2023',
+      issueDate: '2023-05-02',
+      year: 2023,
+      month: 4,
+      clientName: 'Beispiel GmbH',
+      vatRateBasisPoints: 0,
+      vatAmountCents: 0,
+      netAmountCents: 334000,
+      grossAmountCents: 334000,
+      paymentPeriodDays: 30,
+      lineItems: [
+        {
+          project: 'Gesetzesaktualisierungen',
+          description: 'Updates',
+          hours: 5 + 30 / 60,
+          rateCents: 4000,
+          amountCents: 22000
+        },
+        {
+          project: 'Frontend',
+          description: 'Umsetzung',
+          hours: 2 + 50 / 60,
+          rateCents: 4000,
+          amountCents: 11333
+        },
+        {
+          project: 'Backend',
+          description: 'Analyse',
+          hours: 18,
+          rateCents: 4000,
+          amountCents: 72000
+        },
+        {
+          project: 'Dev Ops',
+          description: 'Wartung',
+          hours: 57 + 10 / 60,
+          rateCents: 4000,
+          amountCents: 228667
+        }
+      ]
     })
   })
 

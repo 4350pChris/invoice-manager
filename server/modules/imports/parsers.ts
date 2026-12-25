@@ -129,9 +129,11 @@ function parseDirectLineItems(pages: PdfPageText[]): ExtractedDirectLineItem[] {
   if (!firstPage) {
     return []
   }
-  const netLine = findLine(pages, /Nettobetrag/)
+  // Legacy Kleinunternehmer invoices end the table with a Summe row instead
+  // of a Nettobetrag line.
+  const boundLine = findLine(pages, /Nettobetrag/) ?? findLine(pages, /Summe/)
   const projektItem = firstPage.items.find(item => item.text === 'Projekt')
-  if (!netLine || !projektItem) {
+  if (!boundLine || !projektItem) {
     return []
   }
   const headerRow = itemsNear(pages, projektItem.y, LINE_TOLERANCE)
@@ -154,7 +156,7 @@ function parseDirectLineItems(pages: PdfPageText[]): ExtractedDirectLineItem[] {
   const rowYs = [...new Set(firstPage.items
     .filter(item =>
       item.y < projektItem.y - LINE_TOLERANCE
-      && item.y > netLine.y
+      && item.y > boundLine.y
       && inRange(item, stundenX - 5, minutenX - 5)
       && item.text !== '€')
     .map(item => item.y))]
@@ -182,13 +184,19 @@ function parseDirectLineItems(pages: PdfPageText[]): ExtractedDirectLineItem[] {
       .filter(item =>
         inRange(item, projektItem.x - 5, stundenX - 5)
         && item.y < rowY - LINE_TOLERANCE
-        && item.y > (nextRowY ?? netLine.y) + LINE_TOLERANCE)
+        && item.y > (nextRowY ?? boundLine.y) + LINE_TOLERANCE)
       .sort((a, b) => b.y - a.y)
     const project = [...rowProject, ...projectContinuationItems]
       .map(item => item.text)
       .join(' ')
       .replace(/\s+/g, ' ')
+      // Wrapped words hyphenate at the break: 'Gesetzesaktualisie- rungen'.
+      .replace(/- /g, '')
       .trim()
+    if (project === 'Übertrag') {
+      // Subtotal row carried over from the previous page — not a work item.
+      continue
+    }
     const rowDescription = firstPage.items
       .filter(item =>
         inRange(item, taetigkeitX - 5, stundensatzX - 5)
@@ -198,12 +206,13 @@ function parseDirectLineItems(pages: PdfPageText[]): ExtractedDirectLineItem[] {
       .filter(item =>
         inRange(item, taetigkeitX - 5, stundensatzX - 5)
         && item.y < rowY - LINE_TOLERANCE
-        && item.y > (nextRowY ?? netLine.y) + LINE_TOLERANCE)
+        && item.y > (nextRowY ?? boundLine.y) + LINE_TOLERANCE)
       .sort((a, b) => b.y - a.y)
     const description = [...rowDescription, ...continuationItems]
       .map(item => item.text)
       .join(' ')
       .replace(/\s+/g, ' ')
+      .replace(/- /g, '')
       .trim()
     lineItems.push({
       project,
@@ -248,40 +257,55 @@ function parseDirectInvoice(pages: PdfPageText[]): ExtractedDocument {
   const issueDate = parseDateIso(group(firstMatch(pages, /den (\d{1,2}\.\d{1,2}\.\d{4})/), 1))
   const { year, month } = parsePeriodMonthYear(group(firstMatch(pages, /Rechnung für (\p{L}+) (\d{4})/u), 0))
 
-  const netAmountCents = parseAmountCents(group(firstMatch(pages, /Nettobetrag ([\d.,]+) €/), 1))
-  let vatRateBasisPoints: number
-  let vatAmountCents: number
-  try {
-    const vatMatch = firstMatch(pages, /Zzgl\. Umsatzsteuer \((\d+)%\) ([\d.,]+) €/)
-    vatRateBasisPoints = Number(group(vatMatch, 1)) * 100
-    vatAmountCents = parseAmountCents(group(vatMatch, 2))
-  } catch {
-    // Some layouts print the VAT amount as its own text item a few points
-    // above the label baseline, so both never share an extracted line.
-    const labelPattern = /Zzgl\. Umsatzsteuer \((\d+)%\)/
-    for (const page of pages) {
-      const label = page.items.find(item => labelPattern.test(item.text))
-      if (!label) {
-        continue
+  // Legacy Kleinunternehmer templates print a `Summe <hours> <minutes> <total>€`
+  // row instead of Nettobetrag and VAT lines. First page only: the detailed
+  // report pages behind the invoice carry their own Summe rows.
+  const summeMatch = optionalMatch([firstPage], /Summe (\d+) (\d+) ([\d.,]+) ?€/)
+  let netAmountCents: number
+  let grossAmountCents: number
+  let vatRateBasisPoints: number | undefined
+  let vatAmountCents: number | undefined
+  if (summeMatch) {
+    netAmountCents = parseAmountCents(group(summeMatch, 3))
+    grossAmountCents = netAmountCents
+    vatRateBasisPoints = 0
+    vatAmountCents = 0
+  } else {
+    netAmountCents = parseAmountCents(group(firstMatch(pages, /Nettobetrag ([\d.,]+) €/), 1))
+    try {
+      const vatMatch = firstMatch(pages, /Zzgl\. Umsatzsteuer \((\d+)%\) ([\d.,]+) €/)
+      vatRateBasisPoints = Number(group(vatMatch, 1)) * 100
+      vatAmountCents = parseAmountCents(group(vatMatch, 2))
+    } catch {
+      // Some layouts print the VAT amount as its own text item a few points
+      // above the label baseline, so both never share an extracted line.
+      const labelPattern = /Zzgl\. Umsatzsteuer \((\d+)%\)/
+      for (const page of pages) {
+        const label = page.items.find(item => labelPattern.test(item.text))
+        if (!label) {
+          continue
+        }
+        const rate = Number(labelPattern.exec(label.text)?.[1])
+        // The euro sign can be its own text item, so match the number (with
+        // a decimal comma) instead of the currency symbol.
+        const amount = page.items.find(item =>
+          item !== label
+          && item.x > label.x
+          && Math.abs(item.y - label.y) <= 2 * LINE_TOLERANCE
+          && /\d,\d\d/.test(item.text)
+        )
+        if (rate && amount) {
+          vatRateBasisPoints = rate * 100
+          vatAmountCents = parseAmountCents(amount.text)
+          break
+        }
       }
-      const rate = Number(labelPattern.exec(label.text)?.[1])
-      const amount = page.items.find(item =>
-        item !== label
-        && item.x > label.x
-        && Math.abs(item.y - label.y) <= 2 * LINE_TOLERANCE
-        && /€$/.test(item.text)
-      )
-      if (rate && amount) {
-        vatRateBasisPoints = rate * 100
-        vatAmountCents = parseAmountCents(amount.text)
-        break
+      if (vatRateBasisPoints === undefined || vatAmountCents === undefined) {
+        throw new Error('Could not find the VAT amount')
       }
     }
-    if (vatRateBasisPoints === undefined) {
-      throw new Error('Could not find the VAT amount')
-    }
+    grossAmountCents = parseAmountCents(group(firstMatch(pages, /Bruttobetrag ([\d.,]+) €/), 1))
   }
-  const grossAmountCents = parseAmountCents(group(firstMatch(pages, /Bruttobetrag ([\d.,]+) €/), 1))
 
   const paymentMatch = optionalMatch(pages, directPaymentPattern)
 
@@ -465,7 +489,7 @@ export function detectImportKind(pages: PdfPageText[]): ImportKind | null {
   if (/Honorar/.test(firstPageText) && /Leistungsempfänger:in/.test(firstPageText)) {
     return 'junico-income'
   }
-  if (/Rechnungsnummer: \d+\/\d{4}/.test(firstPageText) && /Nettobetrag/.test(firstPageText)) {
+  if (/Rechnungsnummer: \d+\/\d{4}/.test(firstPageText) && /Nettobetrag|Summe/.test(firstPageText)) {
     return 'direct'
   }
   return null

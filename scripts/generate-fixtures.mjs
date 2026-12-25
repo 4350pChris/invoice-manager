@@ -227,6 +227,59 @@ const fixtures = {
     { x: 50, y: 280, text: 'Zahlbar innerhalb von 30 Tagen.' }
   ]],
 
+  // Legacy Kleinunternehmer template: no VAT or total lines, the table ends
+  // with a Summe row (no space before the euro sign), a hyphen-wrapped project
+  // name, an Übertrag subtotal row and a §19 note on the second page.
+  'direct-legacy.pdf': [[
+    { x: 50, y: 780, text: 'Musterdienstleister' },
+    { x: 50, y: 720, text: 'Beispiel GmbH' },
+    { x: 50, y: 700, text: 'Musterstraße 1' },
+    { x: 50, y: 680, text: '12345 Musterstadt' },
+    { x: 50, y: 630, text: 'Rechnungsnummer: 4/2023' },
+    { x: 300, y: 600, text: 'Musterstadt, den 02.05.2023' },
+    { x: 50, y: 570, text: 'Rechnung für April 2023' },
+    { x: 50, y: 540, text: 'Projekt' },
+    { x: 200, y: 540, text: 'Stunden' },
+    { x: 260, y: 540, text: 'Minuten' },
+    { x: 320, y: 540, text: 'Tätigkeit' },
+    { x: 440, y: 540, text: 'Stundensatz' },
+    { x: 520, y: 540, text: 'Vergütung' },
+    { x: 50, y: 510, text: 'Gesetzesaktualisie-' },
+    { x: 195, y: 510, text: '5' },
+    { x: 255, y: 510, text: '30' },
+    { x: 315, y: 510, text: 'Updates' },
+    { x: 435, y: 510, text: '40,00 €' },
+    { x: 515, y: 510, text: '220,00 €' },
+    { x: 50, y: 497, text: 'rungen' },
+    { x: 50, y: 470, text: 'Frontend' },
+    { x: 195, y: 470, text: '2' },
+    { x: 255, y: 470, text: '50' },
+    { x: 315, y: 470, text: 'Umsetzung' },
+    { x: 435, y: 470, text: '40,00 €' },
+    { x: 515, y: 470, text: '113,33 €' },
+    { x: 50, y: 440, text: 'Übertrag' },
+    { x: 195, y: 440, text: '8' },
+    { x: 255, y: 440, text: '20' },
+    { x: 435, y: 440, text: '40,00 €' },
+    { x: 515, y: 440, text: '333,33 €' },
+    { x: 50, y: 410, text: 'Backend' },
+    { x: 195, y: 410, text: '18' },
+    { x: 255, y: 410, text: '0' },
+    { x: 315, y: 410, text: 'Analyse' },
+    { x: 435, y: 410, text: '40,00 €' },
+    { x: 515, y: 410, text: '720,00 €' },
+    { x: 50, y: 380, text: 'Dev Ops' },
+    { x: 195, y: 380, text: '57' },
+    { x: 255, y: 380, text: '10' },
+    { x: 315, y: 380, text: 'Wartung' },
+    { x: 435, y: 380, text: '40,00 €' },
+    { x: 515, y: 380, text: '2.286,67 €' },
+    { x: 50, y: 340, text: 'Summe 83 30 3340,00€' },
+    { x: 50, y: 280, text: 'Zahlbar innerhalb von 30 Tagen.' }
+  ], [
+    { x: 50, y: 780, text: 'Nicht umsatzsteuerpflichtig nach §19 1 UstG.' }
+  ]],
+
   // Junico income with 19 % VAT and a decimal-hours line item.
   'junico-income-vat.pdf': [[
     { x: 430, y: 780, text: 'Honorarnote' },
