@@ -20,7 +20,7 @@ const germanMonths: Record<string, number> = {
 const hoursPattern = /([\d.,]+) Stunden × ([\d.,]+) €/
 const feePattern = /([\d.,]+) € × (\d+) % Community Fee/
 const directPaymentPattern = /innerhalb von (\d+) Tagen/
-const junicoPaymentPattern = /innerhalb von (\d+) Tagen \(bis zum (\d{2}\.\d{2}\.\d{4})\)/
+const junicoPaymentPattern = /innerhalb von (\d+) Tagen \(bis zum (\d{1,2}\.\d{1,2}\.\d{4})\)/
 
 // German amounts use a dot as the thousands separator and a comma as the
 // decimal separator. A lone dot is therefore always a thousands separator.
@@ -44,12 +44,13 @@ function parseHours(text: string): number {
   return value
 }
 
+// Invoices may write dates unpadded (4.11.2025); normalize to ISO.
 function parseDateIso(text: string): string {
-  const match = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(text)
+  const match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(text)
   if (!match || !match[1] || !match[2] || !match[3]) {
     throw new Error(`Could not parse date: ${text}`)
   }
-  return `${match[3]}-${match[2]}-${match[1]}`
+  return `${match[3]}-${match[2].padStart(2, '0')}-${match[1].padStart(2, '0')}`
 }
 
 // Handwritten invoices may zero-pad the sequence (09/2026). The app's own
@@ -244,13 +245,42 @@ function parseDirectInvoice(pages: PdfPageText[]): ExtractedDocument {
   const clientName = recipientName.text
   const clientAddress = recipientItems.slice(1).map(item => item.text).join('\n')
 
-  const issueDate = parseDateIso(group(firstMatch(pages, /den (\d{2}\.\d{2}\.\d{4})/), 1))
+  const issueDate = parseDateIso(group(firstMatch(pages, /den (\d{1,2}\.\d{1,2}\.\d{4})/), 1))
   const { year, month } = parsePeriodMonthYear(group(firstMatch(pages, /Rechnung für (\p{L}+) (\d{4})/u), 0))
 
   const netAmountCents = parseAmountCents(group(firstMatch(pages, /Nettobetrag ([\d.,]+) €/), 1))
-  const vatMatch = firstMatch(pages, /Zzgl\. Umsatzsteuer \((\d+)%\) ([\d.,]+) €/)
-  const vatRateBasisPoints = Number(group(vatMatch, 1)) * 100
-  const vatAmountCents = parseAmountCents(group(vatMatch, 2))
+  let vatRateBasisPoints: number
+  let vatAmountCents: number
+  try {
+    const vatMatch = firstMatch(pages, /Zzgl\. Umsatzsteuer \((\d+)%\) ([\d.,]+) €/)
+    vatRateBasisPoints = Number(group(vatMatch, 1)) * 100
+    vatAmountCents = parseAmountCents(group(vatMatch, 2))
+  } catch {
+    // Some layouts print the VAT amount as its own text item a few points
+    // above the label baseline, so both never share an extracted line.
+    const labelPattern = /Zzgl\. Umsatzsteuer \((\d+)%\)/
+    for (const page of pages) {
+      const label = page.items.find(item => labelPattern.test(item.text))
+      if (!label) {
+        continue
+      }
+      const rate = Number(labelPattern.exec(label.text)?.[1])
+      const amount = page.items.find(item =>
+        item !== label
+        && item.x > label.x
+        && Math.abs(item.y - label.y) <= 2 * LINE_TOLERANCE
+        && /€$/.test(item.text)
+      )
+      if (rate && amount) {
+        vatRateBasisPoints = rate * 100
+        vatAmountCents = parseAmountCents(amount.text)
+        break
+      }
+    }
+    if (vatRateBasisPoints === undefined) {
+      throw new Error('Could not find the VAT amount')
+    }
+  }
   const grossAmountCents = parseAmountCents(group(firstMatch(pages, /Bruttobetrag ([\d.,]+) €/), 1))
 
   const paymentMatch = optionalMatch(pages, directPaymentPattern)

@@ -11,6 +11,8 @@ function fixture(name: string): Buffer {
 
 const directPdf = () => fixture('direct-october.pdf')
 const zeroPaddedPdf = () => fixture('direct-september.pdf')
+const splitVatPdf = () => fixture('direct-split-vat.pdf')
+const unpaddedDatePdf = () => fixture('direct-unpadded-date.pdf')
 const taxedPdf = () => fixture('junico-income-vat.pdf')
 const exemptPdf = () => fixture('junico-income-exempt.pdf')
 const feePdf = () => fixture('junico-fee.pdf')
@@ -57,6 +59,29 @@ describe('direct invoice parser', () => {
       grossAmountCents: 166562,
       vatRateBasisPoints: 1900,
       paymentPeriodDays: 30
+    })
+  })
+
+  it('joins a VAT amount that sits on its own line', async () => {
+    const extracted = await extractDocument(splitVatPdf())
+    expect(extracted).toMatchObject({
+      kind: 'direct',
+      invoiceNumber: '12/2026',
+      netAmountCents: 274733,
+      vatRateBasisPoints: 1900,
+      vatAmountCents: 52199,
+      grossAmountCents: 326932
+    })
+  })
+
+  it('parses an unpadded issue date', async () => {
+    const extracted = await extractDocument(unpaddedDatePdf())
+    expect(extracted).toMatchObject({
+      kind: 'direct',
+      invoiceNumber: '11/2025',
+      issueDate: '2025-11-04',
+      year: 2025,
+      month: 10
     })
   })
 

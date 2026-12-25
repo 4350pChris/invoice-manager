@@ -171,6 +171,62 @@ const fixtures = {
     { x: 50, y: 250, text: 'Zahlbar innerhalb von 30 Tagen.' }
   ]],
 
+  // Direct invoice where the VAT amount is a separate text item a few
+  // points above the label baseline (split line in extraction).
+  'direct-split-vat.pdf': [[
+    { x: 50, y: 780, text: 'Musterdienstleister' },
+    { x: 50, y: 720, text: 'Beispiel GmbH' },
+    { x: 50, y: 700, text: 'Musterstraße 1' },
+    { x: 50, y: 680, text: '12345 Musterstadt' },
+    { x: 50, y: 630, text: 'Rechnungsnummer: 12/2026' },
+    { x: 300, y: 600, text: 'Musterstadt, den 03.11.2026' },
+    { x: 50, y: 570, text: 'Rechnung für Oktober 2026' },
+    { x: 50, y: 540, text: 'Projekt' },
+    { x: 200, y: 540, text: 'Stunden' },
+    { x: 260, y: 540, text: 'Minuten' },
+    { x: 320, y: 540, text: 'Tätigkeit' },
+    { x: 440, y: 540, text: 'Stundensatz' },
+    { x: 520, y: 540, text: 'Vergütung' },
+    { x: 50, y: 510, text: 'Backend' },
+    { x: 195, y: 510, text: '20' },
+    { x: 255, y: 510, text: '16' },
+    { x: 315, y: 510, text: 'Analyse' },
+    { x: 435, y: 510, text: '40,00 €' },
+    { x: 515, y: 510, text: '810,67 €' },
+    { x: 50, y: 360, text: 'Nettobetrag 2.747,33 €' },
+    { x: 50, y: 340, text: 'Zzgl. Umsatzsteuer (19%)' },
+    { x: 520, y: 337, text: '521,99 €' },
+    { x: 50, y: 320, text: 'Bruttobetrag 3.269,32 €' },
+    { x: 50, y: 280, text: 'Zahlbar innerhalb von 30 Tagen.' }
+  ]],
+
+  // Direct invoice with an unpadded issue date (4.11.2025).
+  'direct-unpadded-date.pdf': [[
+    { x: 50, y: 780, text: 'Musterdienstleister' },
+    { x: 50, y: 720, text: 'Beispiel GmbH' },
+    { x: 50, y: 700, text: 'Musterstraße 1' },
+    { x: 50, y: 680, text: '12345 Musterstadt' },
+    { x: 50, y: 630, text: 'Rechnungsnummer: 11/2025' },
+    { x: 300, y: 600, text: 'Musterstadt, den 4.11.2025' },
+    { x: 50, y: 570, text: 'Rechnung für Oktober 2025' },
+    { x: 50, y: 540, text: 'Projekt' },
+    { x: 200, y: 540, text: 'Stunden' },
+    { x: 260, y: 540, text: 'Minuten' },
+    { x: 320, y: 540, text: 'Tätigkeit' },
+    { x: 440, y: 540, text: 'Stundensatz' },
+    { x: 520, y: 540, text: 'Vergütung' },
+    { x: 50, y: 510, text: 'Backend' },
+    { x: 195, y: 510, text: '20' },
+    { x: 255, y: 510, text: '16' },
+    { x: 315, y: 510, text: 'Analyse' },
+    { x: 435, y: 510, text: '40,00 €' },
+    { x: 515, y: 510, text: '810,67 €' },
+    { x: 50, y: 360, text: 'Nettobetrag 2.747,33 €' },
+    { x: 50, y: 340, text: 'Zzgl. Umsatzsteuer (19%) 521,99 €' },
+    { x: 50, y: 320, text: 'Bruttobetrag 3.269,32 €' },
+    { x: 50, y: 280, text: 'Zahlbar innerhalb von 30 Tagen.' }
+  ]],
+
   // Junico income with 19 % VAT and a decimal-hours line item.
   'junico-income-vat.pdf': [[
     { x: 430, y: 780, text: 'Honorarnote' },
