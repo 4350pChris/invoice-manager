@@ -20,7 +20,7 @@ const years = Array.from({ length: 5 }, (_, i) => now.getFullYear() - 4 + i)
 const tableColumns = [
   { accessorKey: 'kz', header: 'Kz' },
   { accessorKey: 'label', header: 'Description' },
-  { accessorKey: 'euros', header: 'EUR' }
+  { accessorKey: 'euros', header: 'EUR', meta: { class: { td: 'text-right', th: 'text-right' } } }
 ]
 
 // Copy-friendly rows for Mein ELSTER: Kz | label | whole euros.
@@ -36,6 +36,9 @@ const ustvaRows = computed(() => {
   ]).filter(row => row !== null)
   return [
     ...lineRows,
+    ...(result.excluded.zeroRateNetEuros > 0
+      ? [{ kz: '48', label: 'Steuerfreie Umsätze (brutto)', euros: result.excluded.zeroRateNetEuros }]
+      : []),
     { kz: '66', label: 'Vorsteuer', euros: result.inputVatEuros },
     { kz: '83', label: 'Zahllast', euros: result.balanceEuros }
   ]
@@ -79,7 +82,7 @@ const ustvaRows = computed(() => {
         <UAlert
           v-if="ustva.excluded.zeroRateInvoiceCount > 0"
           color="neutral"
-          :title="`${ustva.excluded.zeroRateInvoiceCount} VAT-free invoice(s), €${ustva.excluded.zeroRateNetEuros} — not part of the UStVA Kennzahlen`"
+          :title="`${ustva.excluded.zeroRateInvoiceCount} VAT-free invoice(s) — reported under Kz 48 (steuerfreie Umsätze ohne Vorsteuerabzug)`"
         />
 
         <UTable

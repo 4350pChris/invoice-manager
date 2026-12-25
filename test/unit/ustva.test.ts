@@ -91,14 +91,14 @@ describe('calculateUstva', () => {
         vatRateBasisPoints: 1900,
         baseKz: '81',
         baseEuros: 1735,
-        taxKz: '51',
+        taxKz: null,
         taxEuros: 330
       },
       {
         vatRateBasisPoints: 700,
-        baseKz: '84',
+        baseKz: '86',
         baseEuros: 100,
-        taxKz: '52',
+        taxKz: null,
         taxEuros: 7
       }
     ])

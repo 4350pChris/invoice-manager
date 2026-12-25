@@ -2,11 +2,14 @@ import type { ExpenseRecord } from '../../../shared/schemas/expenses'
 import type { InvoiceRecord } from '../../../shared/schemas/invoices'
 import type { UstvaQuery, UstvaReport } from '../../../shared/schemas/tax'
 
-// Standard UStVA Kennzahlen per VAT rate. Other rates (should not occur for a
-// domestic-only business) get no codes and end up in the warnings list.
-const kzByRate: Record<number, { base: string, tax: string }> = {
-  1900: { base: '81', tax: '51' },
-  700: { base: '84', tax: '52' }
+// Standard UStVA Kennzahlen per VAT rate (USt 1 A 2026). Standard rates
+// carry no tax Kennzahl — ELSTER computes the tax from the rounded euro
+// base; taxEuros stays as a check value for Kz 83. Other rates (should not
+// occur for a domestic-only business) get no code and end up in the
+// warnings list.
+const kzByRate: Record<number, { base: string }> = {
+  1900: { base: '81' },
+  700: { base: '86' }
 }
 
 const periodCodes = { 1: '41', 2: '42', 3: '43', 4: '44' } as const
@@ -43,7 +46,7 @@ export function calculateUstva(
       vatRateBasisPoints: rate,
       baseKz: kzByRate[rate]?.base ?? null,
       baseEuros: roundToEuros(rateInvoices.reduce((sum, invoice) => sum + invoice.netAmountCents, 0)),
-      taxKz: kzByRate[rate]?.tax ?? null,
+      taxKz: null,
       taxEuros: roundToEuros(rateInvoices.reduce((sum, invoice) => sum + invoice.vatAmountCents, 0))
     }
   })

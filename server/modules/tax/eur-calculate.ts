@@ -9,9 +9,9 @@ type PaidInvoice = Extract<InvoiceRecord, { paymentDate: string | null }>
 // but the 3-digit Kz stay stable.
 const kzByCategory: Record<EurCategory, { kz: string, label: string }> = {
   platform_fee: { kz: '110', label: 'Bezogene Fremdleistungen' },
-  software: { kz: '228', label: 'EDV-Kosten' },
+  software: { kz: '228', label: 'Laufende EDV-Kosten' },
   telecom: { kz: '280', label: 'Telekommunikation' },
-  travel: { kz: '221', label: 'Reisekosten' },
+  travel: { kz: '221', label: 'Übernachtungs- und Reisenebenkosten' },
   office: { kz: '229', label: 'Arbeitsmittel (auch Verbrauchsmaterial, Bürobedarf, Porto)' },
   equipment: { kz: '132', label: 'Geringwertige Wirtschaftsgüter bis 800 € netto' },
   other: { kz: '183', label: 'Übrige Betriebsausgaben (unbeschränkt abziehbar)' }
