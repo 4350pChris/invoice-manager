@@ -33,3 +33,29 @@ export const ustvaReportSchema = z.object({
 
 export type UstvaQuery = z.infer<typeof ustvaQuerySchema>
 export type UstvaReport = z.infer<typeof ustvaReportSchema>
+
+export const eurQuerySchema = z.object({
+  year: z.coerce.number().pipe(billingYearSchema)
+})
+
+const eurKzRowSchema = z.object({
+  kz: z.string(),
+  label: z.string(),
+  euros: z.int()
+})
+
+export const eurReportSchema = z.object({
+  year: billingYearSchema,
+  basis: z.literal('cash'),
+  income: z.array(eurKzRowSchema),
+  incomeSumEuros: z.int(),
+  expenses: z.array(eurKzRowSchema),
+  expenseSumEuros: z.int(),
+  profitEuros: z.int(),
+  warnings: z.array(z.string()),
+  manualNotes: z.array(z.string())
+})
+
+export type EurQuery = z.infer<typeof eurQuerySchema>
+export type EurKzRow = z.infer<typeof eurKzRowSchema>
+export type EurReport = z.infer<typeof eurReportSchema>
