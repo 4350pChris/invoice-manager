@@ -1,0 +1,1 @@
+ALTER TABLE `expenses` ADD `category` text DEFAULT 'platform_fee' NOT NULL;

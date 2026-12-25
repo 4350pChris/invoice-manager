@@ -52,6 +52,7 @@ function feePayload(invoiceNumber: string, relatedInvoiceNumber: string): FeeApp
     issueDate: '2024-12-01',
     year: 2024,
     month: 11,
+    category: 'platform_fee',
     feeBaseCents: 56000,
     feePercent: 10,
     netAmountCents: 5600,

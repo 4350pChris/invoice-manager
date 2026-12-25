@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { expenseCategorySchema } from './expenses'
 import { directInvoiceNumberSchema } from './invoices'
 import {
   amountCentsSchema,
@@ -73,6 +74,7 @@ const extractedJunicoFeeSchema = z.object({
   issueDate: z.iso.date(),
   year: billingYearSchema,
   month: billingMonthSchema,
+  category: expenseCategorySchema.default('platform_fee'),
   feeBaseCents: amountCentsSchema,
   feePercent: feePercentSchema,
   netAmountCents: amountCentsSchema,

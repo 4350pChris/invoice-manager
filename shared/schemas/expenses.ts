@@ -6,6 +6,19 @@ import {
   feePercentSchema
 } from './domain'
 
+// Values map to Anlage EÜR expense lines (see specs/tax-reports.md).
+export const expenseCategories = [
+  'platform_fee',
+  'software',
+  'telecom',
+  'travel',
+  'office',
+  'equipment',
+  'other'
+] as const
+
+export const expenseCategorySchema = z.enum(expenseCategories)
+
 export const expenseRecordSchema = z.object({
   id: z.number(),
   documentId: z.number().nullable(),
@@ -15,6 +28,7 @@ export const expenseRecordSchema = z.object({
   issueDate: z.iso.date(),
   year: billingYearSchema,
   month: billingMonthSchema,
+  category: expenseCategorySchema.default('platform_fee'),
   feeBaseCents: amountCentsSchema,
   feePercent: feePercentSchema,
   netAmountCents: amountCentsSchema,

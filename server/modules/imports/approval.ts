@@ -45,6 +45,7 @@ function approveFeeImport(file: ImportFile, payload: Extract<ApprovalPayload, { 
       issueDate: payload.issueDate,
       year: payload.year,
       month: payload.month,
+      category: payload.category,
       feeBaseCents: payload.feeBaseCents,
       feePercent: payload.feePercent,
       netAmountCents: payload.netAmountCents,

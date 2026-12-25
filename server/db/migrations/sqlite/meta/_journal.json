@@ -15,6 +15,13 @@
       "when": 1798151014591,
       "tag": "0001_thankful_mandroid",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798160171997,
+      "tag": "0002_worthless_sebastian_shaw",
+      "breakpoints": true
     }
   ]
 }

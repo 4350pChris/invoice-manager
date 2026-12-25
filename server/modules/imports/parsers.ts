@@ -413,6 +413,8 @@ function parseJunicoFee(pages: PdfPageText[]): ExtractedDocument {
     issueDate,
     year,
     month,
+    // Junico fees are platform fees; the review UI can change the category.
+    category: 'platform_fee',
     feeBaseCents: parseAmountCents(group(feeMatch, 1)),
     feePercent: Number(group(feeMatch, 2)),
     netAmountCents,

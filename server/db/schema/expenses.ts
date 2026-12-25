@@ -1,5 +1,6 @@
 import { relations, sql } from 'drizzle-orm'
 import { check, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { expenseCategories } from '#shared/schemas/expenses'
 import { documents } from './documents'
 import { invoices } from './invoices'
 
@@ -12,6 +13,8 @@ export const expenses = sqliteTable('expenses', {
   issueDate: text().notNull(),
   year: integer().notNull(),
   month: integer().notNull(),
+  // Existing rows are all Junico fees, so the column default backfills them.
+  category: text({ enum: expenseCategories }).notNull().default('platform_fee'),
   feeBaseCents: integer().notNull(),
   feePercent: integer().notNull(),
   netAmountCents: integer().notNull(),
