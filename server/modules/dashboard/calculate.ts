@@ -125,10 +125,13 @@ export function calculateDashboard(
     monthlyTotalsFor(expense.year, expense.month).expensesGrossCents += expense.grossAmountCents
 
     const invoice = linkedInvoiceFor(expense)
-    if (!invoice) {
+    if (!invoice && expense.relatedInvoiceNumber) {
+      // A fee still awaits the referenced income invoice. Purchases without a
+      // reference (manually added) count as deductible — their input tax is
+      // not tied to a specific sale.
       pendingInputVatCents += expense.vatAmountCents
       pendingFeeCount += 1
-    } else if (invoice.vatRateBasisPoints > 0) {
+    } else if (!invoice || invoice.vatRateBasisPoints > 0) {
       deductibleInputVatCents += expense.vatAmountCents
     } else {
       nonDeductibleInputVatCents += expense.vatAmountCents

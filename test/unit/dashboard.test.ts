@@ -335,6 +335,32 @@ describe('calculateDashboard', () => {
     })
   })
 
+  it('counts unreferenced expenses as deductible input vat', () => {
+    const { invoices, expenses, clientNames } = createFixtures()
+    const unreferenced = makeExpense({
+      id: 4,
+      year: 2026,
+      month: 11,
+      netAmountCents: 2000,
+      vatAmountCents: 380,
+      grossAmountCents: 2380
+    })
+    const report = calculateDashboard(
+      invoices,
+      [...expenses, unreferenced],
+      clientNames,
+      dashboardQuerySchema.parse({})
+    )
+
+    expect(report.tax).toEqual({
+      outputVatCents: 68900,
+      deductibleInputVatCents: 1330,
+      nonDeductibleInputVatCents: 570,
+      pendingInputVatCents: 950,
+      pendingFeeCount: 1
+    })
+  })
+
   it('does not mark hours incomplete when all invoices have work rows', () => {
     const invoice = makeInvoice({
       id: 1,
