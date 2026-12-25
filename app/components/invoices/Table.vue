@@ -10,17 +10,10 @@ const { invoices } = defineProps<{
 const columnFilters = ref<Array<{ id: string, value: unknown }>>([])
 
 const InvoicesStatusBadge = resolveComponent('InvoicesStatusBadge')
-const InvoicesFilterHeader = resolveComponent('InvoicesFilterHeader')
 
 const clientOptions = computed(() => {
   const names = [...new Set(invoices.map(invoice => invoice.client.name))]
   return names.map(name => ({ label: name, value: name }))
-})
-
-const yearOptions = computed(() => {
-  const years = [...new Set(invoices.map(invoice => invoice.year))]
-    .sort((a, b) => b - a)
-  return years.map(year => ({ label: String(year), value: year }))
 })
 
 const statusOptions = invoiceStatuses.map(status => ({
@@ -28,32 +21,17 @@ const statusOptions = invoiceStatuses.map(status => ({
   value: status
 }))
 
-function filterHeader(
-  column: { getFilterValue: () => unknown, setFilterValue: (value: unknown) => void },
-  label: string,
-  options: Array<{ label: string, value: unknown }>
-) {
-  return h(InvoicesFilterHeader, {
-    label,
-    'active': column.getFilterValue() != null,
-    options,
-    'modelValue': column.getFilterValue(),
-    'onUpdate:modelValue': (value: unknown) => column.setFilterValue(value ?? undefined)
-  })
-}
-
 const columns = computed<TableColumn<InvoiceRecord>[]>(() => [
+  {
+    accessorKey: 'year',
+    header: ({ column }) => filterHeader(column, 'Period', yearOptions(invoices.map(invoice => invoice.year))),
+    filterFn: 'equals',
+    cell: ({ row }) => formatMonthYear(row.original)
+  },
   {
     accessorKey: 'client.name',
     header: ({ column }) => filterHeader(column, 'Client', clientOptions.value),
     filterFn: 'equals'
-  },
-  {
-    id: 'year',
-    accessorFn: row => row.year,
-    header: ({ column }) => filterHeader(column, 'Period', yearOptions.value),
-    filterFn: 'equals',
-    cell: ({ row }) => formatMonthYear(row.original)
   },
   {
     accessorKey: 'number',

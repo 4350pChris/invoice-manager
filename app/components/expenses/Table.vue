@@ -8,14 +8,17 @@ const { expenses } = defineProps<{
 
 const emit = defineEmits<{ updated: [] }>()
 
+const columnFilters = ref<Array<{ id: string, value: unknown }>>([])
+
 const ExpensesCategorySelect = resolveComponent('ExpensesCategorySelect')
 const ExpensesRelatedInvoice = resolveComponent('ExpensesRelatedInvoice')
 const UButton = resolveComponent('UButton')
 
 const columns: TableColumn<ExpenseRecord>[] = [
   {
-    id: 'period',
-    header: 'Period',
+    accessorKey: 'year',
+    header: ({ column }) => filterHeader(column, 'Period', yearOptions(expenses.map(expense => expense.year))),
+    filterFn: 'equals',
     cell: ({ row }) => formatMonthYear(row.original)
   },
   {
@@ -68,6 +71,7 @@ const columns: TableColumn<ExpenseRecord>[] = [
 
 <template>
   <UTable
+    v-model:column-filters="columnFilters"
     :data="expenses"
     :columns="columns"
     class="flex-1"
