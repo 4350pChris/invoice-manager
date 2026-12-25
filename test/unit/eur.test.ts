@@ -13,6 +13,7 @@ interface InvoiceFixture {
   vatRateBasisPoints: number
   status?: 'paid' | 'draft'
   paymentDate?: string | null
+  taxTreatmentText?: string | null
 }
 
 function makeInvoice(fixture: InvoiceFixture): InvoiceRecord {
@@ -25,7 +26,7 @@ function makeInvoice(fixture: InvoiceFixture): InvoiceRecord {
     currency: 'EUR',
     hourlyRateCents: null,
     vatRateBasisPoints: fixture.vatRateBasisPoints,
-    taxTreatmentText: null,
+    taxTreatmentText: fixture.taxTreatmentText ?? null,
     netAmountCents: fixture.netAmountCents,
     vatAmountCents: fixture.vatAmountCents,
     grossAmountCents: fixture.grossAmountCents,
@@ -111,11 +112,27 @@ describe('calculateEur', () => {
     expect(report.expenseSumEuros).toBe(72)
     expect(report.profitEuros).toBe(2013)
     expect(report.warnings).toEqual([
-      'Zero-rate income is reported as Kz 111 (Kleinunternehmer); steuerfrei income belongs in Kz 103',
       '1 paid invoices without a payment date counted in their issue year',
       '2 expenses without a linked invoice: input VAT assumed deductible (Kz 185)'
     ])
     expect(report.manualNotes.length).toBeGreaterThan(0)
+  })
+
+  it('puts steuerfrei teaching income in Kz 103, not Kz 111', () => {
+    const report = calculateEur(
+      [
+        makeInvoice({ id: 1, issueDate: '2026-05-01', paymentDate: '2026-05-02', netAmountCents: 20000, vatAmountCents: 0, grossAmountCents: 20000, vatRateBasisPoints: 0, taxTreatmentText: 'Steuerfreie Unterrichtsleistung gemäß § 4 Nr. 21 UStG.' }),
+        makeInvoice({ id: 2, issueDate: '2026-06-01', paymentDate: '2026-06-02', netAmountCents: 10000, vatAmountCents: 0, grossAmountCents: 10000, vatRateBasisPoints: 0 })
+      ],
+      [],
+      eurQuerySchema.parse({ year: 2026 })
+    )
+
+    expect(report.income).toEqual([
+      { kz: '111', label: expect.any(String), euros: 100 },
+      { kz: '103', label: expect.any(String), euros: 200 }
+    ])
+    expect(report.incomeSumEuros).toBe(300)
   })
 
   it('warns when Kz 112 is filled but Kz 140 is empty', () => {

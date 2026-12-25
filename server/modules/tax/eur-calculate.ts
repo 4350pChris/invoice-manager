@@ -48,11 +48,16 @@ export function calculateEur(
   const withoutPaymentDate = paidInYear.filter(invoice => !invoice.paymentDate).length
 
   const zeroRate = paidInYear.filter(invoice => invoice.vatRateBasisPoints === 0)
+  // § 4 exemptions (e.g. teaching) are steuerfrei income, not Kleinunternehmer
+  // income — the tax treatment text tells the two apart.
+  const exempt = zeroRate.filter(invoice => /steuerfrei/i.test(invoice.taxTreatmentText ?? ''))
+  const kleinunternehmer = zeroRate.filter(invoice => !/steuerfrei/i.test(invoice.taxTreatmentText ?? ''))
   const taxed = paidInYear.filter(invoice => invoice.vatRateBasisPoints > 0)
 
   const income = [
-    { kz: '111', label: 'Einnahmen bei Anwendung der Kleinunternehmerregelung (brutto)', euros: roundToEuros(zeroRate.reduce((sum, invoice) => sum + invoice.grossAmountCents, 0)) },
+    { kz: '111', label: 'Einnahmen bei Anwendung der Kleinunternehmerregelung (brutto)', euros: roundToEuros(kleinunternehmer.reduce((sum, invoice) => sum + invoice.grossAmountCents, 0)) },
     { kz: '112', label: 'Umsätze nach § 19 Abs. 1 UStG (netto)', euros: roundToEuros(taxed.reduce((sum, invoice) => sum + invoice.netAmountCents, 0)) },
+    { kz: '103', label: 'Steuerfreie Umsätze ohne Vorsteuerabzug (brutto)', euros: roundToEuros(exempt.reduce((sum, invoice) => sum + invoice.grossAmountCents, 0)) },
     { kz: '140', label: 'Vereinnahmte Umsatzsteuer', euros: roundToEuros(taxed.reduce((sum, invoice) => sum + invoice.vatAmountCents, 0)) }
   ].filter(row => row.euros !== 0)
 
@@ -91,9 +96,6 @@ export function calculateEur(
   const incomeSumEuros = income.reduce((sum, row) => sum + row.euros, 0)
   const expenseSumEuros = expensesRows.reduce((sum, row) => sum + row.euros, 0)
   const warnings = [
-    zeroRate.length > 0
-      ? 'Zero-rate income is reported as Kz 111 (Kleinunternehmer); steuerfrei income belongs in Kz 103'
-      : null,
     withoutPaymentDate > 0
       ? `${withoutPaymentDate} paid invoices without a payment date counted in their issue year`
       : null,
