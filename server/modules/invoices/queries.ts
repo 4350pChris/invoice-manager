@@ -9,7 +9,11 @@ function parseInvoice(row: typeof invoices.$inferSelect & { rows: unknown[] }) {
 }
 
 export async function getInvoices() {
-  const rows = await db.query.invoices.findMany({ with: withRows })
+  const rows = await db.query.invoices.findMany({
+    with: withRows,
+    // ponytail: newest period first, matching the table's default sort
+    orderBy: (invoices, { desc }) => [desc(invoices.year), desc(invoices.month), desc(invoices.id)]
+  })
   return rows.map(parseInvoice)
 }
 
