@@ -20,6 +20,11 @@ const columns: TableColumn<ExpenseRecord>[] = [
     cell: ({ row }) => formatMonthYear(row.original)
   },
   {
+    accessorKey: 'category',
+    header: 'Category',
+    cell: ({ row }) => formatCategory(row.original.category)
+  },
+  {
     id: 'relatedInvoice',
     header: 'Related Invoice',
     cell: ({ row }) => h(ExpensesRelatedInvoice, { expense: row.original })

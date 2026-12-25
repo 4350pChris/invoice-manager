@@ -1,7 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ title: 'Expenses' })
 
-const { data: expenses, status } = await useFetch('/api/expenses')
+const { data: expenses, status, refresh } = await useFetch('/api/expenses')
 </script>
 
 <template>
@@ -11,9 +11,13 @@ const { data: expenses, status } = await useFetch('/api/expenses')
       color="error"
       title="Could not load expenses"
     />
-    <ExpensesTable
-      v-else
-      :expenses="expenses"
-    />
+    <template v-else>
+      <div class="flex justify-end">
+        <ExpensesCreateModal @created="refresh()" />
+      </div>
+      <ExpensesTable
+        :expenses="expenses"
+      />
+    </template>
   </div>
 </template>
