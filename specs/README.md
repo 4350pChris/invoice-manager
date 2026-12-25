@@ -8,5 +8,6 @@ The application is the central record of invoices and financial data across clie
 - [Architecture and implementation plan](implementation-plan.md)
 - [PDF import and Junico](pdf-import.md)
 - [Bank sync and payment matching](bank-sync.md)
+- [Tax reports](tax-reports.md)
 
 Update these documents when a decision changes. Resolve open decisions before implementing the related function.

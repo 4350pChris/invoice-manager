@@ -29,6 +29,9 @@ const links = [{
   label: 'Expenses',
   to: '/expenses'
 }, {
+  label: 'Tax',
+  to: '/tax'
+}, {
   label: 'Settings',
   to: '/settings'
 }
